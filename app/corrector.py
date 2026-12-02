@@ -13,6 +13,7 @@ from . import sandbox_runner
 import contextlib
 
 def backend_name():
+    """The AI backend, used only when plain code can't handle the request (see propose())."""
     if os.environ.get('AGENT_BACKEND'): return os.environ['AGENT_BACKEND']
     if managed_agent.configured(): return 'managed'
     if os.environ.get('ANTHROPIC_API_KEY'): return 'messages'
@@ -36,12 +37,23 @@ def propose(markup_id):
                 log(f'Render Sandbox unavailable ({e}); verifying inside the service'); vs = None
         try:
             previewer = vs.preview if vs else None
-            try:
-                p = agent.run(model, m, log, previewer=previewer)
-            except Exception as e:
-                if be == 'rules': raise
-                log(f'{be} agent failed ({e}); falling back to the rules agent'); be = 'rules'
-                p = rules_agent.run(model, m, log)
+            # Code first: simple, clear requests are handled by deterministic rules (no AI, no tokens).
+            # Claude is called only when the rules can't understand the request.
+            p = None
+            if os.environ.get('CODE_FIRST', '1') != '0' and be != 'rules':
+                r = rules_agent.run(model, m, log)
+                if r.get('confident', True):
+                    p, be = r, 'rules'
+                    log('handled by code (no AI used)')
+                else:
+                    log('request needs AI; calling ' + be)
+            if p is None:
+                try:
+                    p = agent.run(model, m, log, previewer=previewer)
+                except Exception as e:
+                    if be == 'rules': raise
+                    log(f'{be} agent failed ({e}); falling back to the rules agent'); be = 'rules'
+                    p = rules_agent.run(model, m, log)
             r = None
             if vs:
                 log('verifying the proposed change in the Render Sandbox')

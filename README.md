@@ -29,7 +29,10 @@ Built for a real custom home (1500 Valleyridge Drive, Austin). First floor today
 - **engine/**: the house model, edit ops (`remove_walls`, `add_wall`, `add_door`, `add_window`, `set_room`, …),
   and the check against the stamped plan (wall material in the plan but not the model, and the reverse).
   Owner-approved deviations from the stamped plan are recorded and excused from later checks.
-- **app/**: web API, storage, and the correction pipeline. Agent backends, best available first:
+- **Code first, AI only when needed:** a correction is first handled by deterministic rules (`app/agents/rules_agent.py`)
+  when the request is clear (add/remove a wall, a door or window of a given width, a ceiling height, a room name).
+  Claude is called only when the rules can't understand the request. Set `CODE_FIRST=0` to always use Claude.
+- **app/**: web API, storage, and the correction pipeline. AI backends, best available first:
   1. `managed`: Claude Managed Agents running its tools in a Render Sandbox (adapted from Render's
      [template](https://github.com/render-examples/claude-managed-agents-sandbox)),
   2. `messages`: Claude Messages API tool loop inside the service,

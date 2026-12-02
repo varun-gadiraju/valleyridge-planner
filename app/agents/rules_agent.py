@@ -32,7 +32,7 @@ def run(model, markup, log, previewer=None):
     if m:
         name = m.group(1).strip().title()
         return {'summary': f'Label this area "{name}".', 'ops': [{'op': 'set_room', 'name': name, 'at': c}], 'questions': []}
-    return {'summary': 'Saved as a note to confirm with the builder (no geometry change).', 'ops': [{'op': 'note', 'at': c, 'text': markup['text']}], 'questions': []}
+    return {'summary': 'Saved as a note to confirm with the builder (no geometry change).', 'ops': [{'op': 'note', 'at': c, 'text': markup['text']}], 'questions': [], 'confident': False}
 
 def _long_axis(R):
     """Centerline of the circled shape along its long side: where the owner drew the wall."""

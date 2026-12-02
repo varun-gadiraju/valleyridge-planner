@@ -197,7 +197,7 @@ async function pollMarkup(id) {
     ${(p.questions || []).map((q) => `<div class="q">${esc(q)}</div>`).join('')}
     ${p.conflicts_with_stamped_plan ? `<div class="warn">This differs from the stamped city plan. If you accept, it's saved as an approved change and flagged to confirm with the builder.</div>` : ''}
     ${p.guard ? `<p class="meta">${p.guard.ok ? '✓ Structure guard: nothing changed outside the circled area' : 'Structure guard failed'}</p>` : ''}
-    <p class="meta">Stamped-plan check in this area: ${pc.before.missing + pc.before.extra} difference(s) before → ${pc.after.missing + pc.after.extra} after · ${p.ops.length} edit(s) · agent: ${esc(p.backend)}${p.verified_in ? ' · verified in ' + esc(p.verified_in) : ''}</p>
+    <p class="meta">Stamped-plan check in this area: ${pc.before.missing + pc.before.extra} difference(s) before → ${pc.after.missing + pc.after.extra} after · ${p.ops.length} edit(s) · ${p.backend === 'rules' ? 'handled by code (no AI)' : 'AI: ' + esc(p.backend)}${p.verified_in ? ' · verified in ' + esc(p.verified_in) : ''}</p>
     <details><summary class="meta">Details</summary><div class="log">${esc(JSON.stringify(p.ops, null, 1))}\n\n${esc(m.log.join('\n'))}</div></details>
     <div class="row"><span class="grow"></span><button class="btn danger" id="rj">Reject</button><button class="btn primary" id="ac">Accept</button></div>`);
   $('#ac').onclick = async () => { $('#ac').disabled = true; await api(`/api/markups/${id}/accept`, { method: 'POST' }); PREVIEW = null; pendingMarkup = null; closeSheet(); await load(false); refreshCheck(); };
