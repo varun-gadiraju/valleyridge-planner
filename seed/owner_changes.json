@@ -1,0 +1,6 @@
+[
+ {"id": "carport-north-wall",
+  "reason": "Owner: the north side of the carport is a solid exterior wall, not open (differs from stamped A2.0, which draws it open; confirm with builder)",
+  "region": [[412, 768], [672, 768], [672, 789], [412, 789]],
+  "ops": [{"op": "add_wall", "from": [418, 778.4], "to": [668, 778.4], "thickness": 8}]}
+]

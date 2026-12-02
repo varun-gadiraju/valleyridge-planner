@@ -80,8 +80,13 @@ function item(g, it, M) {
     case 'tv': R(x0, y0, w, h, { fill: '#1c1c1c' }); break;
     case 'stool': el('circle', { cx: (x0 + x1) / 2, cy: -(y0 + y1) / 2, r: w / 2, fill: c, stroke: shade(c, -0.3), 'stroke-width': 0.5, filter: 'url(#soft)' }, g); break;
     case 'desk': R(x0, y0, w, h, { fill: c, stroke: shade(c, -0.3), 'stroke-width': 0.6, filter: 'url(#soft)' }); break;
-    case 'car': { R(x0, y0, w, h, { rx: 14, fill: c, stroke: shade(c, -0.35), 'stroke-width': 0.8, filter: 'url(#soft)' }); const gl = shade(c, c === '#e9eaeb' ? -0.55 : 0.25);
-      R(x0 + 8, y1 - 62, w - 16, 22, { rx: 6, fill: gl }); R(x0 + 9, y0 + 30, w - 18, 16, { rx: 5, fill: gl }); R(x0 + 8, y0 + 46, w - 16, y1 - y0 - 108, { rx: 4, fill: shade(c, -0.06) }); break; }
+    case 'car': { R(x0, y0, w, h, { rx: 14, fill: c, stroke: shade(c, -0.35), 'stroke-width': 0.8, filter: 'url(#soft)' }); const gl = shade(c, c === '#e9eaeb' ? -0.55 : 0.25), f = it.front || 'n';
+      if (f === 'n' || f === 's') { const L = h, ws = f === 'n' ? y1 - 62 : y0 + 40, rw = f === 'n' ? y0 + 30 : y1 - 46;
+        R(x0 + 8, ws, w - 16, 22, { rx: 6, fill: gl }); R(x0 + 9, rw, w - 18, 16, { rx: 5, fill: gl }); R(x0 + 8, Math.min(ws, rw) + (f === 'n' ? 16 : 22), w - 16, Math.abs(ws - rw) - (f === 'n' ? 16 : 22), { rx: 4, fill: shade(c, -0.06) }); }
+      else { const ws = f === 'w' ? x0 + 40 : x1 - 62, rw = f === 'w' ? x1 - 46 : x0 + 30;
+        R(ws, y0 + 8, 26, h - 16, { rx: 6, fill: gl }); R(rw, y0 + 10, 14, h - 20, { rx: 5, fill: gl });
+        const hx = f === 'w' ? x0 + 3 : x1 - 9; R(hx, y0 + 7, 6, 10, { rx: 2, fill: '#f3e9b8' }); R(hx, y1 - 17, 6, 10, { rx: 2, fill: '#f3e9b8' }); const a = Math.min(ws, rw) + (f === 'w' ? 26 : 14), b = Math.max(ws, rw); R(a, y0 + 8, b - a, h - 16, { rx: 4, fill: shade(c, -0.06) }); }
+      break; }
     default: R(x0, y0, w, h, { fill: c, stroke: shade(c, -0.3), 'stroke-width': 0.5 });
   }
 }

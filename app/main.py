@@ -28,6 +28,29 @@ def _migrate_presentation():
     assert fingerprint(m) == before, 'presentation data must not change structure'
     store.add_version(m, v['id'], 'system', 'Finishes from the Material Specifications sheet, built-ins from the stamped plan, placeholder furniture', [{'op': 'set_presentation'}], None)
 _migrate_presentation()
+
+def _apply_owner_changes():
+    """Corrections the owner gave directly (not through the markup flow). Each runs through the same engine, structure
+    guard and stamped-plan check, is recorded as an approved deviation when it differs from the plan, and gets its own
+    version in History. Applied once each."""
+    import copy
+    from engine.ops import apply_ops
+    from engine.guard import check_scope
+    from engine.model import floor as _floor
+    for ch in json.load(open(os.path.join(ROOT, 'seed', 'owner_changes.json'))):
+        v = store.latest(); m = v['model']
+        if ch['id'] in m.get('applied_changes', []): continue
+        new = apply_ops(m, ch['ops'])
+        g = check_scope(m, new, ch['ops'], ch['region'])
+        if not g['ok']: print('owner change rejected by guard', ch['id'], g['violations']); continue
+        lines = json.load(open(os.path.join(ROOT, 'seed', 'stamped_wall_lines.json')))
+        b = check(m, lines, 'f1', ch['region']); a = check(new, lines, 'f1', ch['region'])
+        if len(a['missing']) + len(a['extra']) > len(b['missing']) + len(b['extra']):
+            _floor(new).setdefault('deviations', []).append({'region': ch['region'], 'reason': ch['reason'], 'approved_by': 'owner'})
+        new['applied_changes'] = m.get('applied_changes', []) + [ch['id']]
+        full = check(new, lines, 'f1')
+        store.add_version(new, v['id'], 'owner', ch['reason'], ch['ops'], {'missing': len(full['missing']), 'extra': len(full['extra'])})
+_apply_owner_changes()
 WORKFLOW = os.environ.get('WORKFLOW_SLUG')  # e.g. "vrp-workflows"
 
 class MarkupIn(BaseModel):

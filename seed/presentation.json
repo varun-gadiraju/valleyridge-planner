@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "source": "Material Specifications (Etch Design Group, 8/12/2026, gadiraju changes)",
  "finishes": {
   "wood": {
@@ -1576,25 +1576,26 @@
    "material": "car_dark",
    "poly": [
     [
-     455,
-     565
+     448,
+     672
     ],
     [
-     527,
-     565
+     636,
+     672
     ],
     [
-     527,
-     750
+     636,
+     744
     ],
     [
-     455,
-     750
+     448,
+     744
     ]
    ],
    "label": null,
    "source": "placeholder",
-   "optional": true
+   "optional": true,
+   "front": "w"
   },
   {
    "id": "car2",
@@ -1603,25 +1604,26 @@
    "material": "car_light",
    "poly": [
     [
-     565,
-     565
+     448,
+     574
     ],
     [
-     637,
-     565
+     636,
+     574
     ],
     [
-     637,
-     750
+     636,
+     646
     ],
     [
-     565,
-     750
+     448,
+     646
     ]
    ],
    "label": null,
    "source": "placeholder",
-   "optional": true
+   "optional": true,
+   "front": "w"
   },
   {
    "id": "plant0",

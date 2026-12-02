@@ -99,12 +99,12 @@ items = [
  R('deck_ch1', 50, 300, 74, 324, 'armchair', 'leather', 'furniture', source='placeholder', back='s'),
  R('deck_ch2', 90, 300, 114, 324, 'armchair', 'leather', 'furniture', source='placeholder', back='s'),
  {'id': 'deck_tbl', 'kind': 'round_table', 'layer': 'furniture', 'material': 'walnut', 'source': 'placeholder', 'center': [82, 340], 'r': 9},
- R('car1', 455, 565, 527, 750, 'car', 'car_dark', 'furniture', source='placeholder', optional=True),
- R('car2', 565, 565, 637, 750, 'car', 'car_light', 'furniture', source='placeholder', optional=True),
+ R('car1', 448, 672, 636, 744, 'car', 'car_dark', 'furniture', source='placeholder', optional=True, front='w'),
+ R('car2', 448, 574, 636, 646, 'car', 'car_light', 'furniture', source='placeholder', optional=True, front='w'),
  *[{'id': f'plant{i}', 'kind': 'plant', 'layer': 'furniture', 'material': 'plant', 'source': 'placeholder', 'center': c, 'r': 9} for i, c in enumerate([[152, 650], [106, 64], [655, 25], [150, 284]])],
 ]
 M.update({'linen_white': {'label': 'bedding', 'color': '#f4f1ec'}, 'rug': {'label': 'rug', 'color': '#ebe5d9'}, 'sofa': {'label': 'sofa', 'color': '#e7e1d6'},
           'leather': {'label': 'leather chair', 'color': '#9a6a45'}, 'tv': {'label': 'TV', 'color': '#222'}, 'plant': {'label': 'plant', 'color': '#5d7f4a'},
           'car_dark': {'label': 'car', 'color': '#3b3d40'}, 'car_light': {'label': 'car', 'color': '#e9eaeb'}})
-json.dump({'version': 2, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
+json.dump({'version': 3, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
 print(len(items), 'items')
