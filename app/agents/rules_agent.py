@@ -18,8 +18,8 @@ def run(model, markup, log, previewer=None):
         rooms = [r for r in fl['rooms'] if R.buffer(60).contains(Point(r['at']))] or fl['rooms']
         r = min(rooms, key=lambda r: Point(r['at']).distance(R.centroid))
         return {'summary': f"Set the {r['name']} ceiling to {ft.group(1)}'.", 'ops': [{'op': 'set_room', 'room_id': r['id'], 'ceiling_in': int(ft.group(1)) * 12}], 'questions': []}
-    if re.search(r"(add|put|should be|needs?|is|there.?s|missing)\s+(a |an |the )?wall|wall (here|goes|belongs|is missing)|close (this|it) (off|in)", t) and not re.search(r"no wall|not a wall|isn.t a wall|remove", t):
-        th = float(num.group(1)) if num and float(num.group(1)) <= 12 else 4.5
+    if re.search(r"(add|put|should be|needs?|is|there.?s|missing)\s+(a |an |the )?(exterior |interior |outside |garage |carport )?wall|wall (here|goes|belongs|is missing)|close (this|it) (off|in)", t) and not re.search(r"no wall|not a wall|isn.t a wall|remove", t):
+        th = float(num.group(1)) if num and float(num.group(1)) <= 12 else (8.0 if re.search(r'exterior|outside|garage|carport', t) else 4.5)
         a, b = _long_axis(R)
         return {'summary': f'Add a wall along the circled area ({round(Point(a).distance(Point(b)))}" long).',
                 'ops': [{'op': 'add_wall', 'from': a, 'to': b, 'thickness': th}], 'questions': ['Is this a full-height wall, and does it line up with the walls on either side?']}
