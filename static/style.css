@@ -52,3 +52,13 @@ body{display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
 @media (max-width:640px){.overlay{display:none}.hint{display:none}.bar{gap:8px}}
 [hidden]{display:none!important}
 .rname.small{font-size:8px}
+.popts{position:absolute;left:16px;top:12px;display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.94);padding:6px 10px;border-radius:10px;font-size:12.5px;flex-wrap:wrap;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.popts label{display:flex;gap:5px;align-items:center;cursor:pointer}.popts input{accent-color:var(--accent)}
+.plabel{font-size:9.5px;font-weight:600;letter-spacing:.07em;text-anchor:middle;fill:#2a2824;paint-order:stroke;stroke:rgba(255,253,248,.85);stroke-width:2.6px;pointer-events:none}
+.plabel.sub{font-size:7.5px;font-weight:500}.plabel.small{font-size:6.5px}
+.pitem{font-size:5px;font-weight:600;letter-spacing:.05em;text-anchor:middle;fill:#4a463f;pointer-events:none}
+.ptap{cursor:pointer}.ptap:hover{fill:rgba(31,111,106,.08)}
+.spec{list-style:none;padding:0;margin:8px 0 0}.spec li{padding:7px 0;border-bottom:1px solid var(--bg);font-size:13.5px}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.12)}
+.tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;background:var(--bg);color:var(--muted);margin-left:6px}
+@media (max-width:640px){.popts{top:auto;bottom:76px}}

@@ -59,6 +59,7 @@ def derived(model, fid='f1'):
         'doors': fl['doors'], 'windows': fl['windows'], 'stairs': fl.get('stairs', []),
         'builtins': fl.get('builtins', []), 'rooms': rooms, 'notes': fl.get('notes', []),
         'underlay': fl.get('underlay'), 'deviations': fl.get('deviations', []),
+        'items': fl.get('items', []), 'presentation': model.get('presentation'), 'plan_text': fl.get('plan_text', []),
         'bounds': list(unary_union([W, outline_geom(fl)] + [poly(r) for r in fl.get('deck', [])]).bounds),
     }
 

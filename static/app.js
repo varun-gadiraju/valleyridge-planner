@@ -16,6 +16,9 @@ let overlay = 0;
 let checkResult = null;
 let showCheck = false;
 let pendingMarkup = null; // {region, id, proposal}
+let tab = 'plan';
+let presMod = null;
+const popts = { furniture: true, cars: true, darkWalls: true };
 
 // ---------- drawing helpers (plan y is up; svg y is down) ----------
 const P = (p) => `${p[0]},${-p[1]}`;
@@ -40,6 +43,7 @@ function fitView(b) {
 }
 
 function draw() {
+  if (tab === 'pres' && presMod && !PREVIEW) { presMod.draw(svg, PLAN, { ...popts, onRoom: (id) => { if (!moved) openRoom(id); } }); lassoEl = null; $('#legend').hidden = true; return; }
   const D = PREVIEW || PLAN;
   svg.innerHTML = '';
   const root = el('g', {}, svg);
@@ -205,8 +209,10 @@ function openRoom(id) {
   const r = PLAN.rooms.find((x) => x.id === id); if (!r) return;
   document.querySelectorAll('.room').forEach((p) => p.classList.toggle('sel', p.dataset.room === id));
   const cats = r.kind === 'interior' ? ['Flooring', 'Walls & paint', 'Lighting', 'Cabinets & built-ins', 'Fixtures', 'Furniture'] : ['Surface', 'Lighting', 'Furniture'];
+  const pres = PLAN.presentation, fk = pres?.room_finish?.[id], fin = fk && pres.finishes[fk], specs = pres?.room_specs?.[id] || [];
+  const selections = fin ? `<ul class="spec"><li><span class="swatch" style="background:${fin.color}"></span><b>Floor</b>: ${esc(fin.label)}${fin.standin ? '<span class="tag">stand-in</span>' : ''}${fin.note ? `<br><span class="meta">${esc(fin.note)}</span>` : ''}</li>${specs.filter((x) => !/^FL-01 floor$/.test(x)).map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="meta">From ${esc(pres.source)}. Furniture is placeholder.</p>` : '';
   sheet(`<h2>${esc(r.name)}</h2><p class="sub">${r.area_sqft ? r.area_sqft + ' sq ft' : ''}${r.kind === 'interior' ? ' · ' + fmtFt(r.ceiling_in) + ' ceiling' : ' · outdoor'}</p>
-    ${cats.map((c) => `<div class="ph"><b>${c}</b><br>No design file yet. This stays blank until you add a selection.</div>`).join('')}
+    ${selections || cats.map((c) => `<div class="ph"><b>${c}</b><br>No design file yet. This stays blank until you add a selection.</div>`).join('')}
     <div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button></div>`);
   $('#cl').onclick = () => { closeSheet(); document.querySelectorAll('.room.sel').forEach((p) => p.classList.remove('sel')); };
 }
@@ -230,9 +236,20 @@ $('#underlay').oninput = (e) => { overlay = +e.target.value; draw(); };
 
 // ---------- 3D ----------
 let three = null;
-$('#tabPlan').onclick = () => { $('#tabPlan').classList.add('on'); $('#tabThree').classList.remove('on'); $('#three').hidden = true; svg.style.display = ''; $('#markBtn').hidden = false; setMode(mode); draw(); };
+function selectTab(t) {
+  tab = t; for (const [id, k] of [['#tabPlan', 'plan'], ['#tabPres', 'pres'], ['#tabThree', '3d']]) $(id).classList.toggle('on', k === t);
+  $('#three').hidden = t !== '3d'; svg.style.display = t === '3d' ? 'none' : ''; $('#markBtn').hidden = t === '3d'; $('#popts').hidden = t !== 'pres';
+  if (t !== '3d') { setMode(mode); draw(); }
+}
+$('#tabPlan').onclick = () => selectTab('plan');
+$('#tabPres').onclick = async () => { if (!presMod) presMod = await import('./presentation.js'); closeSheet(); selectTab('pres'); };
+for (const [id, k] of [['#oFurn', 'furniture'], ['#oCars', 'cars'], ['#oDark', 'darkWalls']]) $(id).onchange = (e) => { popts[k] = e.target.checked; draw(); };
+$('#layoutBtn').onclick = async () => { const r = await api('/api/layout-check');
+  sheet(`<h2>Layout check</h2><p class="sub">Furniture is checked by fixed rules: no piece overlaps a wall, blocks a door's swing, or sits outside the house; tall pieces (like the TV) can't stand in front of a window. Built-ins come from the stamped plan.</p>
+    ${r.ok ? `<div class="q">All clear: ${r.checked} pieces checked.</div>` : `<ul class="list">${r.violations.map((v) => `<li><b>${esc(v.item)}</b> ${esc(v.rule)}</li>`).join('')}</ul>`}
+    <div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button></div>`); $('#cl').onclick = closeSheet; };
 $('#tabThree').onclick = async () => {
-  $('#tabThree').classList.add('on'); $('#tabPlan').classList.remove('on'); $('#three').hidden = false; svg.style.display = 'none'; $('#markBtn').hidden = true; $('#legend').hidden = true; $('#hint').textContent = 'Drag to orbit · scroll or pinch to zoom'; closeSheet();
+  selectTab('3d'); $('#legend').hidden = true; $('#hint').textContent = 'Drag to orbit · scroll or pinch to zoom'; closeSheet();
   if (!three) three = await import('./three-view.js');
   three.show($('#three'), PLAN);
 };

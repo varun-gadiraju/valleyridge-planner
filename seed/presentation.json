@@ -1,0 +1,1675 @@
+{
+ "version": 2,
+ "source": "Material Specifications (Etch Design Group, 8/12/2026, gadiraju changes)",
+ "finishes": {
+  "wood": {
+   "label": "White oak, Cielo, wire brushed (FL-01 Opt. B)",
+   "by": "GreenWorld Bellissimo",
+   "pattern": "plank",
+   "color": "#d8c3a2",
+   "note": "Sheet lists Opt. A (Katmai hickory) and Opt. B; showing B"
+  },
+  "checker": {
+   "label": "Leona 12x12 checkerboard, Marfil + Amani Bronze, diagonal",
+   "by": "Edward Martin",
+   "pattern": "checker",
+   "color": "#e9dcc4",
+   "color2": "#8b6b4c"
+  },
+  "powder": {
+   "label": "Momenti Mosaic Puzzle Avorio, pearl matte (FT-02)",
+   "by": "Marazzi",
+   "pattern": "mosaic",
+   "color": "#ebe5da"
+  },
+  "primary": {
+   "label": "Dorica greige 24x48, 1/3 running bond (FT-03)",
+   "by": "Richards & Sterling",
+   "pattern": "bond",
+   "color": "#cbc2b5"
+  },
+  "penny": {
+   "label": "Fortune penny rounds (FT-04, shower floor)",
+   "by": "Daltile",
+   "pattern": "penny",
+   "color": "#d9d3c9"
+  },
+  "concrete": {
+   "label": "Concrete (owner)",
+   "pattern": "concrete",
+   "color": "#d3d1cc"
+  },
+  "epoxy": {
+   "label": "Epoxy floor (owner)",
+   "pattern": "epoxy",
+   "color": "#c9cbcd"
+  }
+ },
+ "materials": {
+  "quartzite": {
+   "label": "Taj Mahal quartzite, mitered waterfall (kitchen, changed)",
+   "color": "#f1ebe1",
+   "vein": "#c9b48e"
+  },
+  "fortress": {
+   "label": "Pentalquartz Fortress, honed (CT-02)",
+   "color": "#e2e0dc"
+  },
+  "oak_cab": {
+   "label": "White oak cabinets (kitchen, changed)",
+   "color": "#cdb38d"
+  },
+  "walnut": {
+   "label": "Walnut tambour, T424 (WC-01)",
+   "color": "#6e4a30"
+  },
+  "thunder": {
+   "label": "Thunder Gray SW 7645 cabinets (bar)",
+   "color": "#5d5b55"
+  },
+  "pearly": {
+   "label": "Pearly White SW 7009 (mudroom)",
+   "color": "#efebe3"
+  },
+  "cream": {
+   "label": "Portola Roman Clay, Jacket (cream plaster)",
+   "color": "#ece3d2"
+  },
+  "appliance": {
+   "label": "Appliance",
+   "color": "#c9cbcc"
+  },
+  "porcelain": {
+   "label": "Fixture",
+   "color": "#fbfbfa"
+  },
+  "black_tile": {
+   "label": "Kenridge Ribbon black fluted (shower walls, changed)",
+   "color": "#2b2a28"
+  },
+  "linen_white": {
+   "label": "bedding",
+   "color": "#f4f1ec"
+  },
+  "rug": {
+   "label": "rug",
+   "color": "#ebe5d9"
+  },
+  "sofa": {
+   "label": "sofa",
+   "color": "#e7e1d6"
+  },
+  "leather": {
+   "label": "leather chair",
+   "color": "#9a6a45"
+  },
+  "tv": {
+   "label": "TV",
+   "color": "#222"
+  },
+  "plant": {
+   "label": "plant",
+   "color": "#5d7f4a"
+  },
+  "car_dark": {
+   "label": "car",
+   "color": "#3b3d40"
+  },
+  "car_light": {
+   "label": "car",
+   "color": "#e9eaeb"
+  }
+ },
+ "room_finish": {
+  "living_room": "wood",
+  "dining_room": "wood",
+  "kitchen": "wood",
+  "bar": "wood",
+  "pantry": "wood",
+  "entry": "wood",
+  "master_bedroom": "wood",
+  "master_closet": "wood",
+  "office": "wood",
+  "linen": "wood",
+  "mudroom": "checker",
+  "laundry": "checker",
+  "bath": "powder",
+  "master_bathroom": "primary",
+  "carport": "epoxy",
+  "covered_porch": "concrete",
+  "back_deck": "concrete"
+ },
+ "room_specs": {
+  "living_room": [
+   "FL-01 floor",
+   "Fireplace: cream Roman Clay plaster (Opt. B; cladding switched to cream)",
+   "Walls: Snowbound SW 7004"
+  ],
+  "kitchen": [
+   "FL-01 floor",
+   "Island + perimeter + splash: Taj Mahal quartzite, 3\" mitered edge, waterfall",
+   "Cabinets: all white oak (changed)",
+   "Island accent: walnut tambour T424 (WC-01)",
+   "Vent hood: cream Roman Clay plaster"
+  ],
+  "bar": [
+   "FL-01 floor",
+   "Countertop: Fortress honed (CT-02), 4\" slabsplash",
+   "Backsplash: Stonework fluted Vanilla 12x24 honed marble (changed)",
+   "Cabinets: Thunder Gray SW 7645"
+  ],
+  "pantry": [
+   "Wood floor continues (changed)",
+   "Shelving: thick white oak shelves, possibly countertop + shelves (changed)"
+  ],
+  "mudroom": [
+   "Floor: Leona 12x12 checkerboard, Marfil + Amani Bronze, diagonal (changed)",
+   "Drop zone accent wall: walnut tambour T424",
+   "Cabinets: Pearly White SW 7009"
+  ],
+  "laundry": [
+   "Floor: same as mudroom (owner)"
+  ],
+  "bath": [
+   "Floor: Momenti Mosaic Puzzle Avorio (FT-02)",
+   "Countertop: Fortress honed, large mitered edge",
+   "Vanity: Tidal Wood MW 415",
+   "Wallpaper: Brentano Alchemy, Chateau",
+   "Mirror: Brooks Walnut 36x24"
+  ],
+  "master_bathroom": [
+   "Floor: Dorica greige 24x48, 1/3 running bond (FT-03)",
+   "Shower floor: Fortune penny rounds (FT-04)",
+   "Shower walls + tub ledge: Kenridge Ribbon black fluted 24x48 (changed)",
+   "Countertop: Fortress honed",
+   "Vanity: Iron Ore SW 7069",
+   "Trim: Schluter Rondec graphite",
+   "Chandelier: Matthews, brass + linen, over tub",
+   "Mirrors: Colca black, 38x24 (2)"
+  ]
+ },
+ "floor_areas": {
+  "mudroom": [
+   [
+    [
+     294.4,
+     673.3
+    ],
+    [
+     414.4,
+     673.3
+    ],
+    [
+     414.4,
+     740.7
+    ],
+    [
+     294.4,
+     740.7
+    ]
+   ]
+  ],
+  "bath": [
+   [
+    [
+     419.3,
+     188.9
+    ],
+    [
+     517.1,
+     188.9
+    ],
+    [
+     517.1,
+     250.7
+    ],
+    [
+     419.3,
+     250.7
+    ]
+   ]
+  ],
+  "master_bathroom": [
+   [
+    [
+     284.9,
+     11
+    ],
+    [
+     414.4,
+     11
+    ],
+    [
+     414.4,
+     136.7
+    ],
+    [
+     284.9,
+     136.7
+    ]
+   ],
+   [
+    [
+     414.4,
+     115.1
+    ],
+    [
+     455,
+     115.1
+    ],
+    [
+     455,
+     136.7
+    ],
+    [
+     414.4,
+     136.7
+    ]
+   ],
+   [
+    [
+     418.9,
+     11
+    ],
+    [
+     455.6,
+     11
+    ],
+    [
+     455.6,
+     72.9
+    ],
+    [
+     418.9,
+     72.9
+    ]
+   ]
+  ]
+ },
+ "label_at": {
+  "living_room": [
+   262,
+   440
+  ],
+  "office": [
+   622,
+   162
+  ],
+  "laundry": [
+   311,
+   724
+  ],
+  "mudroom": [
+   380,
+   700
+  ],
+  "dining_room": [
+   222,
+   632
+  ],
+  "master_bedroom": [
+   185,
+   150
+  ],
+  "kitchen": [
+   366,
+   560
+  ],
+  "carport": [
+   546,
+   556
+  ],
+  "back_deck": [
+   82,
+   410
+  ],
+  "covered_porch": [
+   494,
+   360
+  ]
+ },
+ "items": [
+  {
+   "id": "k_perim",
+   "kind": "counter",
+   "layer": "builtin",
+   "material": "quartzite",
+   "poly": [
+    [
+     390.4,
+     480
+    ],
+    [
+     414.4,
+     480
+    ],
+    [
+     414.4,
+     668.9
+    ],
+    [
+     390.4,
+     668.9
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "k_fridge",
+   "kind": "fridge",
+   "layer": "builtin",
+   "material": "appliance",
+   "poly": [
+    [
+     388.5,
+     612.9
+    ],
+    [
+     414.4,
+     612.9
+    ],
+    [
+     414.4,
+     649.3
+    ],
+    [
+     388.5,
+     649.3
+    ]
+   ],
+   "label": "fridge",
+   "source": "plan"
+  },
+  {
+   "id": "k_range",
+   "kind": "range",
+   "layer": "builtin",
+   "material": "appliance",
+   "poly": [
+    [
+     390.4,
+     541
+    ],
+    [
+     414.4,
+     541
+    ],
+    [
+     414.4,
+     577
+    ],
+    [
+     390.4,
+     577
+    ]
+   ],
+   "label": "36\" range",
+   "source": "plan"
+  },
+  {
+   "id": "k_island",
+   "kind": "island",
+   "layer": "builtin",
+   "material": "quartzite",
+   "poly": [
+    [
+     294.4,
+     507.1
+    ],
+    [
+     342.7,
+     507.1
+    ],
+    [
+     342.7,
+     611.1
+    ],
+    [
+     294.4,
+     611.1
+    ]
+   ],
+   "label": null,
+   "source": "plan",
+   "accent": "walnut",
+   "accent_side": "w"
+  },
+  {
+   "id": "k_sink",
+   "kind": "sink",
+   "layer": "fixture",
+   "material": "porcelain",
+   "poly": [
+    [
+     320.4,
+     542.9
+    ],
+    [
+     340.7,
+     542.9
+    ],
+    [
+     340.7,
+     575.6
+    ],
+    [
+     320.4,
+     575.6
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "builtin18",
+   "kind": "cabinet",
+   "layer": "builtin",
+   "material": "oak_cab",
+   "poly": [
+    [
+     274.4,
+     651.1
+    ],
+    [
+     342.7,
+     651.1
+    ],
+    [
+     342.7,
+     668.9
+    ],
+    [
+     274.4,
+     668.9
+    ]
+   ],
+   "label": "18\" built-in",
+   "source": "plan"
+  },
+  {
+   "id": "bar_ctr",
+   "kind": "counter",
+   "layer": "builtin",
+   "material": "fortress",
+   "poly": [
+    [
+     226.7,
+     717.8
+    ],
+    [
+     287.8,
+     717.8
+    ],
+    [
+     287.8,
+     740.7
+    ],
+    [
+     226.7,
+     740.7
+    ]
+   ],
+   "label": null,
+   "source": "plan",
+   "cab": "thunder"
+  },
+  {
+   "id": "bar_sink",
+   "kind": "sink",
+   "layer": "fixture",
+   "material": "porcelain",
+   "poly": [
+    [
+     237,
+     721.1
+    ],
+    [
+     252.7,
+     721.1
+    ],
+    [
+     252.7,
+     732.7
+    ],
+    [
+     237,
+     732.7
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "bar_wine",
+   "kind": "wine",
+   "layer": "builtin",
+   "material": "appliance",
+   "poly": [
+    [
+     263,
+     719
+    ],
+    [
+     286.5,
+     719
+    ],
+    [
+     286.5,
+     739.5
+    ],
+    [
+     263,
+     739.5
+    ]
+   ],
+   "label": "wine",
+   "source": "plan"
+  },
+  {
+   "id": "pantry_shelves",
+   "kind": "shelves",
+   "layer": "builtin",
+   "material": "oak_cab",
+   "source": "plan",
+   "poly": [
+    [
+     144.4,
+     673.8
+    ],
+    [
+     205.1,
+     673.8
+    ],
+    [
+     205.1,
+     683.3
+    ],
+    [
+     156.7,
+     683.3
+    ],
+    [
+     156.7,
+     734.4
+    ],
+    [
+     227.8,
+     734.4
+    ],
+    [
+     227.8,
+     740.4
+    ],
+    [
+     144.4,
+     740.4
+    ]
+   ]
+  },
+  {
+   "id": "washer",
+   "kind": "washer",
+   "layer": "fixture",
+   "material": "appliance",
+   "poly": [
+    [
+     297,
+     711
+    ],
+    [
+     326,
+     711
+    ],
+    [
+     326,
+     737.8
+    ],
+    [
+     297,
+     737.8
+    ]
+   ],
+   "label": "W",
+   "source": "plan"
+  },
+  {
+   "id": "dryer",
+   "kind": "washer",
+   "layer": "fixture",
+   "material": "appliance",
+   "poly": [
+    [
+     297,
+     682.2
+    ],
+    [
+     326,
+     682.2
+    ],
+    [
+     326,
+     708.9
+    ],
+    [
+     297,
+     708.9
+    ]
+   ],
+   "label": "D",
+   "source": "plan"
+  },
+  {
+   "id": "mud_bench",
+   "kind": "bench",
+   "layer": "builtin",
+   "material": "pearly",
+   "poly": [
+    [
+     360,
+     728.4
+    ],
+    [
+     414.4,
+     728.4
+    ],
+    [
+     414.4,
+     740.7
+    ],
+    [
+     360,
+     740.7
+    ]
+   ],
+   "label": "bench",
+   "source": "plan",
+   "accent": "walnut",
+   "accent_side": "n"
+  },
+  {
+   "id": "fireplace",
+   "kind": "fireplace",
+   "layer": "builtin",
+   "material": "cream",
+   "poly": [
+    [
+     220,
+     240.4
+    ],
+    [
+     291,
+     240.4
+    ],
+    [
+     291,
+     259.3
+    ],
+    [
+     220,
+     259.3
+    ]
+   ],
+   "label": "gas fireplace",
+   "source": "plan"
+  },
+  {
+   "id": "pr_vanity",
+   "kind": "counter",
+   "layer": "builtin",
+   "material": "fortress",
+   "poly": [
+    [
+     419.3,
+     228.4
+    ],
+    [
+     481.1,
+     228.4
+    ],
+    [
+     481.1,
+     250.7
+    ],
+    [
+     419.3,
+     250.7
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "pr_sink",
+   "kind": "sink",
+   "layer": "fixture",
+   "material": "porcelain",
+   "poly": [
+    [
+     441.6,
+     233
+    ],
+    [
+     457.1,
+     233
+    ],
+    [
+     457.1,
+     246
+    ],
+    [
+     441.6,
+     246
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "pr_wc",
+   "kind": "toilet",
+   "layer": "fixture",
+   "material": "porcelain",
+   "poly": [
+    [
+     490,
+     218.9
+    ],
+    [
+     510.4,
+     218.9
+    ],
+    [
+     510.4,
+     247.8
+    ],
+    [
+     490,
+     247.8
+    ]
+   ],
+   "label": null,
+   "source": "plan",
+   "tank": "n"
+  },
+  {
+   "id": "mb_vanity",
+   "kind": "counter",
+   "layer": "builtin",
+   "material": "fortress",
+   "poly": [
+    [
+     284.9,
+     115.1
+    ],
+    [
+     414.4,
+     115.1
+    ],
+    [
+     414.4,
+     136.7
+    ],
+    [
+     284.9,
+     136.7
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "mb_sink1",
+   "kind": "sink",
+   "layer": "fixture",
+   "material": "porcelain",
+   "poly": [
+    [
+     318.4,
+     118.9
+    ],
+    [
+     334,
+     118.9
+    ],
+    [
+     334,
+     131.8
+    ],
+    [
+     318.4,
+     131.8
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "mb_sink2",
+   "kind": "sink",
+   "layer": "fixture",
+   "material": "porcelain",
+   "poly": [
+    [
+     365.3,
+     118.9
+    ],
+    [
+     380.9,
+     118.9
+    ],
+    [
+     380.9,
+     131.8
+    ],
+    [
+     365.3,
+     131.8
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "linen",
+   "kind": "shelves_box",
+   "layer": "builtin",
+   "material": "pearly",
+   "poly": [
+    [
+     414.4,
+     115.1
+    ],
+    [
+     454.9,
+     115.1
+    ],
+    [
+     454.9,
+     136.7
+    ],
+    [
+     414.4,
+     136.7
+    ]
+   ],
+   "label": "linen",
+   "source": "plan"
+  },
+  {
+   "id": "mb_tub",
+   "kind": "tub",
+   "layer": "fixture",
+   "material": "porcelain",
+   "poly": [
+    [
+     287.8,
+     17.8
+    ],
+    [
+     354,
+     17.8
+    ],
+    [
+     354,
+     48.9
+    ],
+    [
+     287.8,
+     48.9
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "mb_shower",
+   "kind": "shower",
+   "layer": "fixture",
+   "material": "penny",
+   "poly": [
+    [
+     356.7,
+     11.1
+    ],
+    [
+     414.4,
+     11.1
+    ],
+    [
+     414.4,
+     62.2
+    ],
+    [
+     356.7,
+     62.2
+    ]
+   ],
+   "label": null,
+   "source": "plan",
+   "walls": "black_tile"
+  },
+  {
+   "id": "mb_wc",
+   "kind": "toilet",
+   "layer": "fixture",
+   "material": "porcelain",
+   "poly": [
+    [
+     427,
+     11
+    ],
+    [
+     447,
+     11
+    ],
+    [
+     447,
+     40
+    ],
+    [
+     427,
+     40
+    ]
+   ],
+   "label": null,
+   "source": "plan",
+   "tank": "s"
+  },
+  {
+   "id": "closet_shelves",
+   "kind": "shelves",
+   "layer": "builtin",
+   "material": "oak_cab",
+   "source": "stand-in (closet system not specified)",
+   "poly": [
+    [
+     460,
+     11
+    ],
+    [
+     544,
+     11
+    ],
+    [
+     544,
+     136.7
+    ],
+    [
+     460,
+     136.7
+    ],
+    [
+     460,
+     112
+    ],
+    [
+     520,
+     112
+    ],
+    [
+     520,
+     35
+    ],
+    [
+     460,
+     35
+    ]
+   ]
+  },
+  {
+   "id": "mb_bed",
+   "kind": "bed",
+   "layer": "furniture",
+   "material": "linen_white",
+   "poly": [
+    [
+     146.2,
+     33.3
+    ],
+    [
+     224.4,
+     33.3
+    ],
+    [
+     224.4,
+     113.8
+    ],
+    [
+     146.2,
+     113.8
+    ]
+   ],
+   "label": null,
+   "source": "plan (bed shown on A2.0)",
+   "head": "s"
+  },
+  {
+   "id": "ns1",
+   "kind": "nightstand",
+   "layer": "furniture",
+   "material": "walnut",
+   "poly": [
+    [
+     122,
+     31.1
+    ],
+    [
+     140.4,
+     31.1
+    ],
+    [
+     140.4,
+     50.7
+    ],
+    [
+     122,
+     50.7
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "ns2",
+   "kind": "nightstand",
+   "layer": "furniture",
+   "material": "walnut",
+   "poly": [
+    [
+     230.4,
+     31.1
+    ],
+    [
+     248.2,
+     31.1
+    ],
+    [
+     248.2,
+     50.7
+    ],
+    [
+     230.4,
+     50.7
+    ]
+   ],
+   "label": null,
+   "source": "plan"
+  },
+  {
+   "id": "dining_table",
+   "kind": "table",
+   "layer": "furniture",
+   "material": "walnut",
+   "poly": [
+    [
+     205.6,
+     523.3
+    ],
+    [
+     240,
+     523.3
+    ],
+    [
+     240,
+     594.4
+    ],
+    [
+     205.6,
+     594.4
+    ]
+   ],
+   "label": null,
+   "source": "plan (table shown on A2.0)",
+   "seats": 8
+  },
+  {
+   "id": "rug_lr",
+   "kind": "rug",
+   "layer": "furniture",
+   "material": "rug",
+   "poly": [
+    [
+     190,
+     270
+    ],
+    [
+     330,
+     270
+    ],
+    [
+     330,
+     390
+    ],
+    [
+     190,
+     390
+    ]
+   ],
+   "label": null,
+   "source": "placeholder"
+  },
+  {
+   "id": "sofa",
+   "kind": "sofa",
+   "layer": "furniture",
+   "material": "sofa",
+   "poly": [
+    [
+     207,
+     342
+    ],
+    [
+     303,
+     342
+    ],
+    [
+     303,
+     378
+    ],
+    [
+     207,
+     378
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "back": "n"
+  },
+  {
+   "id": "sofa_ret",
+   "kind": "sofa",
+   "layer": "furniture",
+   "material": "sofa",
+   "poly": [
+    [
+     303,
+     300
+    ],
+    [
+     339,
+     300
+    ],
+    [
+     339,
+     378
+    ],
+    [
+     303,
+     378
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "back": "e"
+  },
+  {
+   "id": "coffee",
+   "kind": "round_table",
+   "layer": "furniture",
+   "material": "walnut",
+   "source": "placeholder",
+   "center": [
+    262,
+    312
+   ],
+   "r": 18
+  },
+  {
+   "id": "chair_lr",
+   "kind": "armchair",
+   "layer": "furniture",
+   "material": "leather",
+   "poly": [
+    [
+     196,
+     290
+    ],
+    [
+     226,
+     290
+    ],
+    [
+     226,
+     320
+    ],
+    [
+     196,
+     320
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "back": "w"
+  },
+  {
+   "id": "tv",
+   "kind": "tv",
+   "layer": "furniture",
+   "material": "tv",
+   "poly": [
+    [
+     228,
+     259.3
+    ],
+    [
+     283,
+     259.3
+    ],
+    [
+     283,
+     262.3
+    ],
+    [
+     228,
+     262.3
+    ]
+   ],
+   "label": "TV over fireplace",
+   "source": "placeholder",
+   "tall": true
+  },
+  {
+   "id": "stool0",
+   "kind": "stool",
+   "layer": "furniture",
+   "material": "oak_cab",
+   "poly": [
+    [
+     280,
+     520
+    ],
+    [
+     292,
+     520
+    ],
+    [
+     292,
+     532
+    ],
+    [
+     280,
+     532
+    ]
+   ],
+   "label": null,
+   "source": "placeholder"
+  },
+  {
+   "id": "stool1",
+   "kind": "stool",
+   "layer": "furniture",
+   "material": "oak_cab",
+   "poly": [
+    [
+     280,
+     542
+    ],
+    [
+     292,
+     542
+    ],
+    [
+     292,
+     554
+    ],
+    [
+     280,
+     554
+    ]
+   ],
+   "label": null,
+   "source": "placeholder"
+  },
+  {
+   "id": "stool2",
+   "kind": "stool",
+   "layer": "furniture",
+   "material": "oak_cab",
+   "poly": [
+    [
+     280,
+     564
+    ],
+    [
+     292,
+     564
+    ],
+    [
+     292,
+     576
+    ],
+    [
+     280,
+     576
+    ]
+   ],
+   "label": null,
+   "source": "placeholder"
+  },
+  {
+   "id": "stool3",
+   "kind": "stool",
+   "layer": "furniture",
+   "material": "oak_cab",
+   "poly": [
+    [
+     280,
+     586
+    ],
+    [
+     292,
+     586
+    ],
+    [
+     292,
+     598
+    ],
+    [
+     280,
+     598
+    ]
+   ],
+   "label": null,
+   "source": "placeholder"
+  },
+  {
+   "id": "desk",
+   "kind": "desk",
+   "layer": "furniture",
+   "material": "walnut",
+   "poly": [
+    [
+     605,
+     95
+    ],
+    [
+     665,
+     95
+    ],
+    [
+     665,
+     125
+    ],
+    [
+     605,
+     125
+    ]
+   ],
+   "label": null,
+   "source": "placeholder"
+  },
+  {
+   "id": "desk_chair",
+   "kind": "round_chair",
+   "layer": "furniture",
+   "material": "leather",
+   "source": "placeholder",
+   "center": [
+    635,
+    80
+   ],
+   "r": 10
+  },
+  {
+   "id": "rug_off",
+   "kind": "rug",
+   "layer": "furniture",
+   "material": "rug",
+   "poly": [
+    [
+     590,
+     55
+    ],
+    [
+     680,
+     55
+    ],
+    [
+     680,
+     140
+    ],
+    [
+     590,
+     140
+    ]
+   ],
+   "label": null,
+   "source": "placeholder"
+  },
+  {
+   "id": "porch_ch1",
+   "kind": "armchair",
+   "layer": "furniture",
+   "material": "leather",
+   "poly": [
+    [
+     452,
+     290
+    ],
+    [
+     476,
+     290
+    ],
+    [
+     476,
+     314
+    ],
+    [
+     452,
+     314
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "back": "w"
+  },
+  {
+   "id": "porch_ch2",
+   "kind": "armchair",
+   "layer": "furniture",
+   "material": "leather",
+   "poly": [
+    [
+     512,
+     290
+    ],
+    [
+     536,
+     290
+    ],
+    [
+     536,
+     314
+    ],
+    [
+     512,
+     314
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "back": "e"
+  },
+  {
+   "id": "porch_tbl",
+   "kind": "round_table",
+   "layer": "furniture",
+   "material": "walnut",
+   "source": "placeholder",
+   "center": [
+    494,
+    302
+   ],
+   "r": 10
+  },
+  {
+   "id": "deck_ch1",
+   "kind": "armchair",
+   "layer": "furniture",
+   "material": "leather",
+   "poly": [
+    [
+     50,
+     300
+    ],
+    [
+     74,
+     300
+    ],
+    [
+     74,
+     324
+    ],
+    [
+     50,
+     324
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "back": "s"
+  },
+  {
+   "id": "deck_ch2",
+   "kind": "armchair",
+   "layer": "furniture",
+   "material": "leather",
+   "poly": [
+    [
+     90,
+     300
+    ],
+    [
+     114,
+     300
+    ],
+    [
+     114,
+     324
+    ],
+    [
+     90,
+     324
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "back": "s"
+  },
+  {
+   "id": "deck_tbl",
+   "kind": "round_table",
+   "layer": "furniture",
+   "material": "walnut",
+   "source": "placeholder",
+   "center": [
+    82,
+    340
+   ],
+   "r": 9
+  },
+  {
+   "id": "car1",
+   "kind": "car",
+   "layer": "furniture",
+   "material": "car_dark",
+   "poly": [
+    [
+     455,
+     565
+    ],
+    [
+     527,
+     565
+    ],
+    [
+     527,
+     750
+    ],
+    [
+     455,
+     750
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "optional": true
+  },
+  {
+   "id": "car2",
+   "kind": "car",
+   "layer": "furniture",
+   "material": "car_light",
+   "poly": [
+    [
+     565,
+     565
+    ],
+    [
+     637,
+     565
+    ],
+    [
+     637,
+     750
+    ],
+    [
+     565,
+     750
+    ]
+   ],
+   "label": null,
+   "source": "placeholder",
+   "optional": true
+  },
+  {
+   "id": "plant0",
+   "kind": "plant",
+   "layer": "furniture",
+   "material": "plant",
+   "source": "placeholder",
+   "center": [
+    152,
+    650
+   ],
+   "r": 9
+  },
+  {
+   "id": "plant1",
+   "kind": "plant",
+   "layer": "furniture",
+   "material": "plant",
+   "source": "placeholder",
+   "center": [
+    106,
+    64
+   ],
+   "r": 9
+  },
+  {
+   "id": "plant2",
+   "kind": "plant",
+   "layer": "furniture",
+   "material": "plant",
+   "source": "placeholder",
+   "center": [
+    655,
+    25
+   ],
+   "r": 9
+  },
+  {
+   "id": "plant3",
+   "kind": "plant",
+   "layer": "furniture",
+   "material": "plant",
+   "source": "placeholder",
+   "center": [
+    150,
+    284
+   ],
+   "r": 9
+  }
+ ]
+}

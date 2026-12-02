@@ -12,6 +12,22 @@ from .context import stamped_lines
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = FastAPI(title='Valleyridge Planner')
 store.init(json.load(open(os.path.join(ROOT, 'seed', 'house.json'))))
+
+def _migrate_presentation():
+    """Adds finishes (from the Material Specifications sheet), plan built-ins and placeholder furniture as one new,
+    non-structural version, so existing installs pick it up without losing their history."""
+    import copy
+    from engine.guard import fingerprint
+    v = store.latest(); m = copy.deepcopy(v['model'])
+    pres = json.load(open(os.path.join(ROOT, 'seed', 'presentation.json')))
+    if m.get('presentation', {}).get('version') == pres.get('version', 1) and m['floors'][0].get('items'): return
+    before = fingerprint(v['model'])
+    m['presentation'] = {k: pres[k] for k in ('source', 'finishes', 'materials', 'room_finish', 'room_specs', 'floor_areas', 'label_at')}
+    m['presentation']['version'] = pres.get('version', 1)
+    m['floors'][0]['items'] = pres['items']
+    assert fingerprint(m) == before, 'presentation data must not change structure'
+    store.add_version(m, v['id'], 'system', 'Finishes from the Material Specifications sheet, built-ins from the stamped plan, placeholder furniture', [{'op': 'set_presentation'}], None)
+_migrate_presentation()
 WORKFLOW = os.environ.get('WORKFLOW_SLUG')  # e.g. "vrp-workflows"
 
 class MarkupIn(BaseModel):
@@ -35,6 +51,11 @@ def plan(floor: str = 'f1', version: int | None = None):
 def plan_check(floor: str = 'f1'):
     v = store.latest(); r = check(v['model'], stamped_lines(), floor)
     return {'version': v['id'], **r}
+
+@app.get('/api/layout-check')
+def layout_check(floor: str = 'f1'):
+    from engine import placement
+    return placement.check(store.latest()['model'], floor)
 
 @app.get('/api/history')
 def history():
