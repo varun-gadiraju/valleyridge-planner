@@ -1,8 +1,9 @@
 // Simple 3D massing of the current model: walls extruded to the ceiling, window bands as glass, neutral materials.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
-let renderer, scene, camera, controls, group, host;
+let renderer, labelRenderer, scene, camera, controls, group, host;
 const S = 0.0254; // inches -> meters
 
 function shape(ring, holes = []) {
@@ -21,15 +22,18 @@ export function show(el, plan) {
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     el.appendChild(renderer.domElement);
+    labelRenderer = new CSS2DRenderer();
+    Object.assign(labelRenderer.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
+    el.appendChild(labelRenderer.domElement);
     scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4f3f0);
     camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500); camera.up.set(0, 0, 1);
     controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
     scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b4a8, 1.1));
     const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-20, -30, 40); scene.add(sun);
     addEventListener('resize', resize);
-    (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+    (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera); })();
   }
-  if (group) scene.remove(group);
+  if (group) { group.traverse((o) => { if (o.isCSS2DObject) o.element.remove(); }); scene.remove(group); }
   group = new THREE.Group(); scene.add(group);
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   const floorMat = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 1 });
@@ -48,8 +52,19 @@ export function show(el, plan) {
     const ring = [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]];
     group.add(extrude(ring, [], 24, 96, glassMat));
   }
+  // room labels: name + ceiling, floating at eye level; tap to open the room's design placeholders
+  const fmt = (i) => { const f = Math.floor(i / 12), r = Math.round(i - f * 12); return r ? `${f}'-${r}"` : `${f}'`; };
+  for (const r of plan.rooms) {
+    const d = document.createElement('div');
+    d.className = 'tag3d' + (r.kind === 'interior' ? '' : ' ext');
+    d.innerHTML = `<b>${r.name}</b>${r.kind === 'interior' && r.ceiling_in ? `<span>${fmt(r.ceiling_in)} clg</span>` : ''}`;
+    d.style.pointerEvents = 'auto';
+    d.onclick = () => window.dispatchEvent(new CustomEvent('room3d', { detail: r.id }));
+    const o = new CSS2DObject(d); o.position.set(r.at[0] * S, r.at[1] * S, (r.kind === 'interior' ? 60 : 30) * S);
+    group.add(o);
+  }
   const [x0, y0, x1, y1] = plan.bounds; const cx = (x0 + x1) / 2 * S, cy = (y0 + y1) / 2 * S, span = Math.max(x1 - x0, y1 - y0) * S;
   controls.target.set(cx, cy, 1.2); camera.position.set(cx - span * 0.55, cy - span * 0.9, span * 0.85);
   resize();
 }
-function resize() { if (!renderer || !host) return; const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); }
+function resize() { if (!renderer || !host) return; const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height); labelRenderer.setSize(r.width, r.height); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); }

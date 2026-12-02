@@ -52,3 +52,6 @@ body{display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
 @media (max-width:640px){.overlay{display:none}.hint{display:none}.bar{gap:8px}}
 [hidden]{display:none!important}
 .rname.small{font-size:8px}
+.tag3d{background:rgba(255,255,255,.92);border:1px solid var(--hair);border-radius:7px;padding:3px 8px;font-size:11px;line-height:1.25;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer;white-space:nowrap}
+.tag3d b{display:block;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:10.5px}.tag3d span{color:var(--muted);font-size:10px}
+.tag3d.ext{background:rgba(244,243,240,.9);color:var(--muted)}

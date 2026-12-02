@@ -244,3 +244,5 @@ async function load(fit = true) {
 }
 window.addEventListener('resize', () => { if (PLAN) { const v = view; fitView(PLAN.bounds); } });
 load().then(refreshCheck);
+
+window.addEventListener('room3d', (e) => openRoom(e.detail));
