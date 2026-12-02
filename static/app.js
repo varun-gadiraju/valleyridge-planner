@@ -1,0 +1,245 @@
+// Valleyridge Planner front end: plan view (pan, pinch, lasso markup), proposals, room placeholders, 3D view.
+const $ = (s) => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const svg = $('#plan');
+const api = async (path, opts) => {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+};
+
+let PLAN = null;          // derived plan from the server
+let PREVIEW = null;       // derived plan of a pending proposal
+let view = null;          // {x, y, w, h} in plan inches (y up)
+let mode = 'view';        // 'view' | 'mark'
+let overlay = 0;
+let checkResult = null;
+let showCheck = false;
+let pendingMarkup = null; // {region, id, proposal}
+
+// ---------- drawing helpers (plan y is up; svg y is down) ----------
+const P = (p) => `${p[0]},${-p[1]}`;
+const pathOf = (ring, holes = []) => [ring, ...holes].map((r) => 'M' + r.map(P).join('L') + 'Z').join('');
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const fmtFt = (inches) => { const f = Math.floor(inches / 12), i = Math.round(inches - f * 12); return i ? `${f}'-${i}"` : `${f}'`; };
+
+function setViewBox() { svg.setAttribute('viewBox', `${view.x} ${-view.y - view.h} ${view.w} ${view.h}`); }
+function fitView(b) {
+  const r = svg.getBoundingClientRect(), pad = 40;
+  const w = b[2] - b[0] + pad * 2, h = b[3] - b[1] + pad * 2;
+  const aspect = r.width / r.height;
+  let vw = w, vh = h;
+  if (w / h > aspect) vh = w / aspect; else vw = h * aspect;
+  view = { x: b[0] - pad - (vw - w) / 2, y: b[1] - pad - (vh - h) / 2, w: vw, h: vh };
+  setViewBox();
+}
+
+function draw() {
+  const D = PREVIEW || PLAN;
+  svg.innerHTML = '';
+  const root = el('g', {}, svg);
+  // stamped-plan underlay
+  if (overlay > 0 && D.underlay) {
+    const u = D.underlay;
+    el('image', { href: '/seed/' + u.image, x: u.x0, y: -u.y_top, width: u.x1 - u.x0, height: u.y_top - u.y_bottom, opacity: overlay / 100, preserveAspectRatio: 'none' }, root);
+  }
+  const base = el('g', { opacity: overlay > 60 ? 0.7 : 1 }, root);
+  for (const r of D.outline) el('path', { d: pathOf(r), class: 'outline' }, base);
+  for (const r of D.deck || []) el('path', { d: pathOf(r), class: 'ext' }, base);
+  for (const x of D.exterior_areas || []) el('path', { d: pathOf(x.poly), class: 'ext' }, base);
+  // rooms (click targets + placeholders)
+  const roomsG = el('g', {}, base);
+  for (const r of D.rooms) for (const g of r.regions) {
+    const p = el('path', { d: pathOf(g.ring, g.holes), class: 'room', 'data-room': r.id }, roomsG);
+    p.addEventListener('click', (e) => { if (mode === 'view' && !moved) openRoom(r.id); });
+  }
+  // stairs
+  for (const s of D.stairs || []) el('path', { d: pathOf(s), class: 'stair' }, base);
+  for (const b of D.builtins || []) el('path', { d: pathOf(b.poly), class: 'builtin' }, base);
+  // walls
+  for (const w of D.walls) el('path', { d: pathOf(w.ring, w.holes), class: 'wall' }, base);
+  // windows: three-line glazing symbol drawn over the wall
+  for (const w of D.windows) {
+    const [a, b] = [w.a, w.b]; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; const n = [-dy / L, dx / L];
+    const t = 2.6, q = (p, s) => [p[0] + n[0] * s, p[1] + n[1] * s];
+    el('path', { d: 'M' + [q(a, t), q(b, t), q(b, -t), q(a, -t)].map(P).join('L') + 'Z', class: 'winfill' }, base);
+    el('line', { x1: a[0], y1: -a[1], x2: b[0], y2: -b[1], class: 'win' }, base);
+  }
+  // doors: open leaf + swing arc
+  for (const d of D.doors) {
+    const h = d.hinge, c = d.closed, o = d.open, r = Math.hypot(c[0] - h[0], c[1] - h[1]);
+    el('line', { x1: h[0], y1: -h[1], x2: o[0], y2: -o[1], class: 'leaf' }, base);
+    const cross = (c[0] - h[0]) * (o[1] - h[1]) - (c[1] - h[1]) * (o[0] - h[0]);
+    el('path', { d: `M${P(c)} A${r},${r} 0 0 ${cross > 0 ? 0 : 1} ${P(o)}`, class: 'arc' }, base);
+  }
+  // room labels + design placeholders
+  for (const r of D.rooms) {
+    const [x, y] = r.at;
+    const small = r.area_sqft && r.area_sqft < 70;
+    const t = el('text', { x, y: -y, class: 'rname' + (small ? ' small' : '') }, base); t.textContent = r.name;
+    if (small) continue;
+    const sub = [r.kind === 'interior' && r.ceiling_in ? `${fmtFt(r.ceiling_in)} CLG` : null, r.area_sqft ? `${r.area_sqft} sf` : null].filter(Boolean).join(' · ');
+    if (sub) { const s = el('text', { x, y: -y + 12, class: 'rsub' }, base); s.textContent = sub; }
+    if (r.kind === 'interior') { const ph = el('text', { x, y: -y + 23, class: 'rph' }, base); ph.textContent = (r.design_files || []).length ? `${r.design_files.length} design file(s)` : '+ design'; }
+  }
+  for (const n of D.notes || []) { el('circle', { cx: n.at[0], cy: -n.at[1], r: 5, class: 'note' }, base); }
+  // proposal diff
+  if (PREVIEW && pendingMarkup?.proposal) {
+    for (const r of pendingMarkup.proposal.diff.removed) el('path', { d: pathOf(r), class: 'rem' }, root);
+    for (const r of pendingMarkup.proposal.diff.added) el('path', { d: pathOf(r), class: 'add' }, root);
+  }
+  if (pendingMarkup?.region) el('path', { d: pathOf(pendingMarkup.region), class: 'mk' }, root);
+  // plan check results
+  if (showCheck && checkResult && !PREVIEW) {
+    for (const m of checkResult.missing) el('path', { d: pathOf(m.ring), class: 'miss' }, root);
+    for (const m of checkResult.extra) el('path', { d: pathOf(m.ring), class: 'extra' }, root);
+  }
+  $('#legend').hidden = !(PREVIEW || showCheck);
+  lassoEl = null;
+}
+
+// ---------- pan / pinch / lasso ----------
+const pts = new Map(); let last = null, moved = false, lasso = [], lassoEl = null, pinch = null;
+function toPlan(cx, cy) { const p = new DOMPoint(cx, cy).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, -p.y]; }
+svg.addEventListener('pointerdown', (e) => {
+  svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: toPlan((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), view: { ...view } }; lasso = []; if (lassoEl) { lassoEl.remove(); lassoEl = null; } return; }
+  last = [e.clientX, e.clientY];
+  if (mode === 'mark') { lasso = [toPlan(e.clientX, e.clientY)]; lassoEl = el('path', { class: 'lasso' }, svg); }
+});
+svg.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2 && pinch) {
+    const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const s = pinch.d / d;
+    const r = svg.getBoundingClientRect(); const mx = (a[0] + b[0]) / 2 - r.left, my = (a[1] + b[1]) / 2 - r.top;
+    const w = Math.min(Math.max(pinch.view.w * s, 60), 4000), h = w * (pinch.view.h / pinch.view.w);
+    view = { x: pinch.mid[0] - (mx / r.width) * w, y: pinch.mid[1] - (1 - my / r.height) * h, w, h }; setViewBox(); moved = true; return;
+  }
+  const dx = e.clientX - last[0], dy = e.clientY - last[1];
+  if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+  if (mode === 'mark' && lassoEl) { lasso.push(toPlan(e.clientX, e.clientY)); lassoEl.setAttribute('d', 'M' + lasso.map(P).join('L')); return; }
+  const r = svg.getBoundingClientRect(); view.x -= dx * view.w / r.width; view.y += dy * view.h / r.height; setViewBox(); last = [e.clientX, e.clientY];
+});
+const up = (e) => {
+  pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+  if (pts.size === 1) { last = [...pts.values()][0]; }
+  if (mode === 'mark' && lassoEl && pts.size === 0) {
+    if (lasso.length > 6 && polyArea(lasso) > 50) { lassoEl.setAttribute('d', 'M' + lasso.map(P).join('L') + 'Z'); openMarkupForm(simplify(lasso)); }
+    else { lassoEl.remove(); lassoEl = null; }
+  }
+};
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+svg.addEventListener('wheel', (e) => {
+  e.preventDefault(); const [px, py] = toPlan(e.clientX, e.clientY); const s = Math.exp(e.deltaY * 0.0015);
+  const w = Math.min(Math.max(view.w * s, 60), 4000), h = w * view.h / view.w;
+  view = { x: px - (px - view.x) * (w / view.w), y: py - (py - view.y) * (h / view.h), w, h }; setViewBox();
+}, { passive: false });
+const polyArea = (p) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2);
+function simplify(p) { const out = [p[0]]; for (const q of p) { const l = out[out.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 4) out.push(q.map((v) => Math.round(v * 10) / 10)); } return out; }
+
+// ---------- sheet ----------
+function sheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = !html; }
+function closeSheet() { sheet(''); }
+function setMode(m) { mode = m; $('#markBtn').setAttribute('aria-pressed', m === 'mark'); $('#markBtn span').textContent = m === 'mark' ? 'Circle an area' : 'Mark'; $('#hint').textContent = m === 'mark' ? 'Draw a circle around the spot with your finger · two fingers to zoom' : 'Pinch or scroll to zoom · drag to move · tap a room'; }
+$('#markBtn').onclick = () => { if (mode === 'mark') { setMode('view'); draw(); closeSheet(); } else { PREVIEW = null; pendingMarkup = null; setMode('mark'); draw(); } };
+
+function openMarkupForm(region) {
+  pendingMarkup = { region };
+  const speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  sheet(`<h2>What should be here?</h2><p class="sub">Describe what's wrong or what belongs in the circled area. For example: "the bar is open to the dining room, no wall" or "30 inch pocket door here".</p>
+    <textarea id="mtext" placeholder="Type or tap the mic"></textarea>
+    <div class="row">${speech ? '<button class="icon-btn" id="mic" title="Speak"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>' : ''}
+    <span class="grow"></span><button class="btn" id="mcancel">Cancel</button><button class="btn primary" id="msend">Send</button></div>`);
+  setTimeout(() => $('#mtext')?.focus(), 50);
+  $('#mcancel').onclick = () => { pendingMarkup = null; closeSheet(); draw(); };
+  $('#msend').onclick = submitMarkup;
+  if (speech) {
+    $('#mic').onclick = () => {
+      const rec = new speech(); rec.lang = 'en-US'; rec.interimResults = true; $('#mic').classList.add('live');
+      rec.onresult = (ev) => { $('#mtext').value = [...ev.results].map((r) => r[0].transcript).join(' '); };
+      rec.onend = () => $('#mic')?.classList.remove('live'); rec.start();
+    };
+  }
+}
+
+async function submitMarkup() {
+  const text = $('#mtext').value.trim(); if (!text) return $('#mtext').focus();
+  $('#msend').disabled = true;
+  try {
+    const m = await api('/api/markups', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ floor: 'f1', region: pendingMarkup.region, text }) });
+    pendingMarkup.id = m.id; setMode('view'); draw(); pollMarkup(m.id);
+  } catch (e) { alert(e.message); $('#msend').disabled = false; }
+}
+
+async function pollMarkup(id) {
+  const m = await api('/api/markups/' + id);
+  if (m.status === 'queued' || m.status === 'running') {
+    sheet(`<h2><span class="spin"></span>Working on it</h2><p class="sub">"${esc(m.text)}"</p><div class="log">${esc(m.log.join('\n'))}</div>`);
+    const lg = document.querySelector('.log'); if (lg) lg.scrollTop = 1e6;
+    return setTimeout(() => pollMarkup(id), 1500);
+  }
+  if (m.status === 'failed') { sheet(`<h2>Couldn't do that</h2><p class="sub">"${esc(m.text)}"</p><div class="log">${esc(m.log.join('\n'))}</div><div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button></div>`); $('#cl').onclick = () => { pendingMarkup = null; closeSheet(); draw(); }; return; }
+  pendingMarkup = { ...pendingMarkup, region: m.region, id, proposal: m.proposal };
+  PREVIEW = await api(`/api/markups/${id}/preview`); draw();
+  const p = m.proposal, pc = p.plan_check;
+  sheet(`<h2>Proposed change</h2><p class="sub">"${esc(m.text)}"</p>
+    <p class="summary">${esc(p.summary)}</p>
+    ${(p.questions || []).map((q) => `<div class="q">${esc(q)}</div>`).join('')}
+    ${p.conflicts_with_stamped_plan ? `<div class="warn">This differs from the stamped city plan. If you accept, it's saved as an approved change and flagged to confirm with the builder.</div>` : ''}
+    <p class="meta">Stamped-plan check in this area: ${pc.before.missing + pc.before.extra} difference(s) before → ${pc.after.missing + pc.after.extra} after · ${p.ops.length} edit(s) · agent: ${esc(p.backend)}</p>
+    <details><summary class="meta">Details</summary><div class="log">${esc(JSON.stringify(p.ops, null, 1))}\n\n${esc(m.log.join('\n'))}</div></details>
+    <div class="row"><span class="grow"></span><button class="btn danger" id="rj">Reject</button><button class="btn primary" id="ac">Accept</button></div>`);
+  $('#ac').onclick = async () => { $('#ac').disabled = true; await api(`/api/markups/${id}/accept`, { method: 'POST' }); PREVIEW = null; pendingMarkup = null; closeSheet(); await load(false); refreshCheck(); };
+  $('#rj').onclick = async () => { await api(`/api/markups/${id}/reject`, { method: 'POST' }); PREVIEW = null; pendingMarkup = null; closeSheet(); draw(); };
+}
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function openRoom(id) {
+  const r = PLAN.rooms.find((x) => x.id === id); if (!r) return;
+  document.querySelectorAll('.room').forEach((p) => p.classList.toggle('sel', p.dataset.room === id));
+  const cats = r.kind === 'interior' ? ['Flooring', 'Walls & paint', 'Lighting', 'Cabinets & built-ins', 'Fixtures', 'Furniture'] : ['Surface', 'Lighting', 'Furniture'];
+  sheet(`<h2>${esc(r.name)}</h2><p class="sub">${r.area_sqft ? r.area_sqft + ' sq ft' : ''}${r.kind === 'interior' ? ' · ' + fmtFt(r.ceiling_in) + ' ceiling' : ' · outdoor'}</p>
+    ${cats.map((c) => `<div class="ph"><b>${c}</b><br>No design file yet. This stays blank until you add a selection.</div>`).join('')}
+    <div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button></div>`);
+  $('#cl').onclick = () => { closeSheet(); document.querySelectorAll('.room.sel').forEach((p) => p.classList.remove('sel')); };
+}
+
+async function refreshCheck() {
+  checkResult = await api('/api/check');
+  const n = checkResult.missing.length + checkResult.extra.length;
+  const b = $('#checkBtn'); b.textContent = n ? `Plan check · ${n} to review` : 'Plan check · matches'; b.className = 'chip ' + (n ? 'bad' : 'good');
+}
+$('#checkBtn').onclick = () => { showCheck = !showCheck; PREVIEW = null; draw();
+  if (showCheck && checkResult) sheet(`<h2>Model vs stamped plan</h2><p class="sub">Blue: drawn on the stamped plan but not in the model. Yellow: in the model but not on the stamped plan. Owner-approved changes are excluded.</p>
+    <ul class="list">${[...checkResult.missing.map((m) => ['In plan, not model', m]), ...checkResult.extra.map((m) => ['In model, not plan', m])].map(([k, m]) => `<li><b>${k}</b> <span class="when">near (${m.center.join(', ')}) · ${Math.round(m.area_sqin)} sq in</span></li>`).join('')}</ul>
+    <div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button></div>`), $('#cl').onclick = () => { showCheck = false; closeSheet(); draw(); };
+  else closeSheet(); };
+$('#histBtn').onclick = async () => {
+  const h = await api('/api/history');
+  sheet(`<h2>History</h2><p class="sub">Every change to the model, newest first.</p><ul class="list">${h.map((v) => `<li><b>v${v.id}</b> ${esc(v.reason)}<br><span class="when">${v.created_at.replace('T', ' ').slice(0, 16)} · ${esc(v.author)} · ${v.ops.length} edit(s)</span></li>`).join('')}</ul><div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button></div>`);
+  $('#cl').onclick = closeSheet;
+};
+$('#underlay').oninput = (e) => { overlay = +e.target.value; draw(); };
+
+// ---------- 3D ----------
+let three = null;
+$('#tabPlan').onclick = () => { $('#tabPlan').classList.add('on'); $('#tabThree').classList.remove('on'); $('#three').hidden = true; svg.style.display = ''; $('#markBtn').hidden = false; setMode(mode); draw(); };
+$('#tabThree').onclick = async () => {
+  $('#tabThree').classList.add('on'); $('#tabPlan').classList.remove('on'); $('#three').hidden = false; svg.style.display = 'none'; $('#markBtn').hidden = true; $('#legend').hidden = true; $('#hint').textContent = 'Drag to orbit · scroll or pinch to zoom'; closeSheet();
+  if (!three) three = await import('./three-view.js');
+  three.show($('#three'), PLAN);
+};
+
+async function load(fit = true) {
+  PLAN = await api('/api/plan'); PREVIEW = null;
+  if (fit || !view) fitView(PLAN.bounds);
+  draw();
+}
+window.addEventListener('resize', () => { if (PLAN) { const v = view; fitView(PLAN.bounds); } });
+load().then(refreshCheck);

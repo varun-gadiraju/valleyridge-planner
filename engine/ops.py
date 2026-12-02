@@ -1,0 +1,86 @@
+"""Edits to the house model. Every change is an op: small, explicit, logged, replayable.
+The correction agent proposes ops; the engine applies them and re-checks against the stamped plan."""
+import copy, math, uuid
+from shapely.geometry import Point, LineString
+from shapely.ops import unary_union
+from .geom import poly, parts, wall_record, seg_box, local_wall_axis
+from .model import floor, walls_geom
+
+OP_SCHEMA = {
+  'remove_walls': {'region': 'polygon [[x,y],...] in plan inches; wall material inside it is removed'},
+  'add_wall': {'from': '[x,y]', 'to': '[x,y]', 'thickness': 'inches, default 4.5 interior / 8 exterior'},
+  'add_door': {'at': '[x,y] point on a wall', 'width': 'inches (schedule width, e.g. 30)', 'into': 'optional [x,y] point on the side the door swings toward', 'hinge': "optional 'start'|'end' along the wall direction", 'tag': 'optional door number'},
+  'add_window': {'at': '[x,y] point on a wall', 'width': 'inches', 'tag': 'optional window letter'},
+  'remove_openings': {'region': 'polygon; doors/windows touching it are removed'},
+  'set_room': {'room_id': 'existing room id, or omit to create', 'name': 'optional', 'at': 'optional [x,y] label point', 'ceiling_in': 'optional inches'},
+  'remove_room': {'room_id': 'room id'},
+  'note': {'at': '[x,y]', 'text': 'something to confirm with the builder/architect; changes no geometry'},
+}
+
+def _rewrite_walls(fl, geom):
+    fl['walls'] = [wall_record(i + 1, p) for i, p in enumerate(parts(geom)) if p.area > 4]
+
+def apply_op(model, op):
+    fl = floor(model, op.get('floor', 'f1'))
+    kind = op['op']
+    if kind == 'remove_walls':
+        R = poly(op['region'])
+        _rewrite_walls(fl, walls_geom(fl).difference(R))
+    elif kind == 'add_wall':
+        t = float(op.get('thickness', 4.5))
+        _rewrite_walls(fl, unary_union([walls_geom(fl), seg_box(op['from'], op['to'], t)]))
+    elif kind in ('add_door', 'add_window'):
+        W = walls_geom(fl)
+        ax = local_wall_axis(W, op['at'])
+        if ax is None:
+            raise ValueError(f"No wall within 30 in of {op['at']}")
+        d, c, t = ax['dir'], ax['center'], ax['thickness']
+        w = float(op['width'])
+        a = (c[0] - d[0] * w / 2, c[1] - d[1] * w / 2)
+        b = (c[0] + d[0] * w / 2, c[1] + d[1] * w / 2)
+        if kind == 'add_window':
+            fl['windows'].append({'id': 'W' + uuid.uuid4().hex[:5], 'kind': 'window', 'a': [round(v, 1) for v in a], 'b': [round(v, 1) for v in b], 'width': round(w), 'tag': op.get('tag')})
+        else:
+            _rewrite_walls(fl, W.difference(seg_box(a, b, t + 2)))
+            hinge, other = (b, a) if op.get('hinge') == 'end' else (a, b)
+            n = (-d[1], d[0])
+            if op.get('into'):
+                v = (op['into'][0] - c[0], op['into'][1] - c[1])
+                if v[0] * n[0] + v[1] * n[1] < 0: n = (-n[0], -n[1])
+            opened = (hinge[0] + n[0] * w, hinge[1] + n[1] * w)
+            fl['doors'].append({'id': 'D' + uuid.uuid4().hex[:5], 'kind': 'door', 'hinge': [round(v, 1) for v in hinge],
+                                'closed': [round(v, 1) for v in other], 'open': [round(v, 1) for v in opened], 'width': round(w), 'tag': op.get('tag')})
+    elif kind == 'remove_openings':
+        R = poly(op['region'])
+        fl['doors'] = [d for d in fl['doors'] if not R.intersects(LineString([d['hinge'], d['closed']]))]
+        fl['windows'] = [x for x in fl['windows'] if not R.intersects(LineString([x['a'], x['b']]))]
+    elif kind == 'set_room':
+        rid = op.get('room_id')
+        r = next((r for r in fl['rooms'] if r['id'] == rid), None) if rid else None
+        if r is None:
+            if not op.get('at') or not op.get('name'): raise ValueError('new room needs name and at')
+            r = {'id': rid or 'room_' + uuid.uuid4().hex[:5], 'name': op['name'], 'at': op['at'], 'ceiling_in': op.get('ceiling_in', fl.get('ceiling_in')), 'kind': 'interior', 'design_files': []}
+            fl['rooms'].append(r)
+        for k in ('name', 'at', 'ceiling_in'):
+            if op.get(k) is not None: r[k] = op[k]
+    elif kind == 'remove_room':
+        fl['rooms'] = [r for r in fl['rooms'] if r['id'] != op['room_id']]
+    elif kind == 'note':
+        fl.setdefault('notes', []).append({'at': op['at'], 'text': op['text']})
+    else:
+        raise ValueError(f'unknown op {kind}')
+    return model
+
+def apply_ops(model, ops):
+    m = copy.deepcopy(model)
+    for op in ops:
+        apply_op(m, op)
+    return m
+
+def wall_diff(before, after, fid='f1'):
+    """Wall material removed / added between two models (for the red/green preview)."""
+    A = walls_geom(floor(before, fid)); B = walls_geom(floor(after, fid))
+    rem = [p for p in parts(A.difference(B)) if p.area > 2]
+    add = [p for p in parts(B.difference(A)) if p.area > 2]
+    from .geom import ring_of
+    return {'removed': [ring_of(p) for p in rem], 'added': [ring_of(p) for p in add]}

@@ -1,0 +1,62 @@
+# Valleyridge Planner
+
+Turns stamped city plans + architect CAD files into one measured house model you can review and correct by hand.
+Circle a spot on the floor plan with your finger, say what's wrong or what belongs there, and Claude proposes the
+fix. The engine checks the fix against the stamped plan before you accept it, and every change is versioned with
+who made it and why.
+
+Built for a real custom home (1500 Valleyridge Drive, Austin). First floor today; second floor, phone scans
+(as-built check), design files per room, and furniture come next.
+
+## How it works
+
+```
+ Phone / browser                Render web service (FastAPI)            Render Workflows
+ ───────────────                ────────────────────────────            ────────────────
+ plan view, pinch/zoom  ──────▶ /api/plan   (derived geometry)
+ circle + describe      ──────▶ /api/markups ─────── start_task ──────▶ correct_markup(markup_id)
+ accept / reject        ◀────── proposal + red/green preview                │
+ 3D view, history                                                         ▼
+                                Render Postgres                    Claude Managed Agents  (agent loop)
+                                versions (model, ops, reason)              │ tool calls
+                                markups (region, text, proposal, log)     ▼
+                                                                   Render Sandbox (ephemeral)
+                                                                   worker + plan engine + house model
+                                                                   → proposal.json (edit ops)
+```
+
+- **engine/**: the house model, edit ops (`remove_walls`, `add_wall`, `add_door`, `add_window`, `set_room`, …),
+  and the check against the stamped plan (wall material in the plan but not the model, and the reverse).
+  Owner-approved deviations from the stamped plan are recorded and excused from later checks.
+- **app/**: web API, storage, and the correction pipeline. Agent backends, best available first:
+  1. `managed`: Claude Managed Agents running its tools in a Render Sandbox (adapted from Render's
+     [template](https://github.com/render-examples/claude-managed-agents-sandbox)),
+  2. `messages`: Claude Messages API tool loop inside the service,
+  3. `rules`: a small phrase parser so the flow works with no keys.
+- **workflows/**: Render Workflows tasks (`correct_markup`, `verify_latest`); durable, retried, observable.
+- **seed/**: first-floor model extracted from the stamped plan (A2.0) and the CAD-derived 3D model, the stamped
+  plan's wall lines for checking, and a crop of A2.0 for the overlay.
+- **static/**: the app (no build step): plan view with stamped-plan overlay, lasso markup with voice input,
+  proposal preview, room placeholders for design files, history, and a 3D view.
+
+## Deploy on Render
+
+1. Render Dashboard → **New → Blueprint** → pick this repo. It creates the web service, the `vrp-workflows`
+   Workflow service, and Postgres from `render.yaml`.
+2. Enter the secrets it asks for: `ANTHROPIC_API_KEY`, `RENDER_API_KEY`, `RENDER_WORKSPACE_ID` (Settings page, starts
+   with `tea-`). That's enough for the `messages` backend.
+3. Optional, for Managed Agents + Render Sandboxes: run `ANTHROPIC_API_KEY=... python tools/setup_managed_agent.py`,
+   create an Environment key for the printed Environment in the Claude Console, and set `ANTHROPIC_AGENT_ID`,
+   `ANTHROPIC_ENVIRONMENT_ID`, `ANTHROPIC_ENVIRONMENT_KEY` on `vrp-workflows`.
+
+## Run locally
+
+```bash
+pip install -r requirements.txt
+uvicorn app.main:app --reload   # SQLite, rules agent unless ANTHROPIC_API_KEY is set
+```
+
+## Rebuilding the seed
+
+`tools/extract_seed.py <model.obj> <stamped.pdf> seed` then `tools/build_seed.py`. The stamped plan wins over the CAD
+on every conflict.

@@ -1,0 +1,98 @@
+import json, os, threading
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from engine.model import derived
+from engine.ops import apply_ops
+from engine.verify import check
+from . import store, corrector
+from .context import stamped_lines
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app = FastAPI(title='Valleyridge Planner')
+store.init(json.load(open(os.path.join(ROOT, 'seed', 'house.json'))))
+WORKFLOW = os.environ.get('WORKFLOW_SLUG')  # e.g. "vrp-workflows"
+
+class MarkupIn(BaseModel):
+    floor: str = 'f1'
+    region: list
+    text: str
+    author: str = 'owner'
+
+@app.get('/api/status')
+def status():
+    v = store.latest()
+    return {'version': v['id'], 'agent_backend': corrector.backend_name(), 'workflows': bool(WORKFLOW and os.environ.get('RENDER_API_KEY'))}
+
+@app.get('/api/plan')
+def plan(floor: str = 'f1', version: int | None = None):
+    v = store.get_version(version) if version else store.latest()
+    d = derived(v['model'], floor); d['version'] = v['id']
+    return d
+
+@app.get('/api/check')
+def plan_check(floor: str = 'f1'):
+    v = store.latest(); r = check(v['model'], stamped_lines(), floor)
+    return {'version': v['id'], **r}
+
+@app.get('/api/history')
+def history():
+    return store.history()
+
+@app.get('/api/markups')
+def markups():
+    return store.list_markups()
+
+def _dispatch(mid):
+    if WORKFLOW and os.environ.get('RENDER_API_KEY'):
+        try:
+            from render import Render
+            run = Render().workflows.start_task(f'{WORKFLOW}/correct_markup', [mid])
+            store.append_log(mid, f'started Render Workflow run {getattr(run, "id", "")}')
+            return
+        except Exception as e:
+            store.append_log(mid, f'workflow dispatch failed ({e}); running in the web service')
+    threading.Thread(target=lambda: _safe(mid), daemon=True).start()
+
+def _safe(mid):
+    try: corrector.propose(mid)
+    except Exception: pass
+
+@app.post('/api/markups')
+def create_markup(m: MarkupIn):
+    if len(m.region) < 3 or not m.text.strip(): raise HTTPException(400, 'Circle an area and describe it')
+    mid = store.create_markup(m.floor, m.region, m.text.strip(), m.author)
+    _dispatch(mid)
+    return store.get_markup(mid)
+
+@app.get('/api/markups/{mid}')
+def get_markup(mid: str):
+    m = store.get_markup(mid)
+    if not m: raise HTTPException(404)
+    return m
+
+@app.get('/api/markups/{mid}/preview')
+def preview(mid: str):
+    m = store.get_markup(mid)
+    if not m or not m['proposal']: raise HTTPException(404)
+    after = apply_ops(store.latest()['model'], m['proposal']['ops'])
+    return derived(after, m['floor'])
+
+@app.post('/api/markups/{mid}/accept')
+def accept(mid: str):
+    m = store.get_markup(mid)
+    if not m or m['status'] != 'proposed': raise HTTPException(400, 'Nothing to accept')
+    return {'version': corrector.accept(mid)}
+
+@app.post('/api/markups/{mid}/reject')
+def reject(mid: str):
+    store.update_markup(mid, status='rejected'); store.append_log(mid, 'rejected by owner')
+    return {'ok': True}
+
+@app.get('/seed/{name}')
+def seed_file(name: str):
+    if name not in ('stamped_f1.png',): raise HTTPException(404)
+    return FileResponse(os.path.join(ROOT, 'seed', name))
+
+app.mount('/', StaticFiles(directory=os.path.join(ROOT, 'static'), html=True), name='static')

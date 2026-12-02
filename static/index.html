@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Valleyridge Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+</head>
+<body>
+<header class="bar">
+  <div class="title"><strong>1500 Valleyridge</strong><span id="floorName">First floor</span></div>
+  <div class="seg" role="tablist">
+    <button id="tabPlan" class="on" role="tab">Plan</button><button id="tabThree" role="tab">3D</button>
+  </div>
+  <div class="tools">
+    <label class="overlay" title="Show the stamped city plan underneath">Stamped plan
+      <input id="underlay" type="range" min="0" max="100" value="0"></label>
+    <button id="checkBtn" class="chip" title="Compare the model with the stamped plan">Plan check</button>
+    <button id="histBtn" class="chip">History</button>
+  </div>
+</header>
+<main id="stage">
+  <svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="three" hidden></div>
+  <div class="hint" id="hint">Pinch or scroll to zoom · drag to move · tap a room</div>
+  <button id="markBtn" class="fab" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Mark</span></button>
+  <div class="legend" id="legend" hidden><span class="lg rem"></span>removed<span class="lg add"></span>added<span class="lg miss"></span>in plan, not model<span class="lg extra"></span>in model, not plan</div>
+</main>
+<section id="sheet" class="sheet" hidden>
+  <div class="grip"></div>
+  <div id="sheetBody"></div>
+</section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
