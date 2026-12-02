@@ -3,6 +3,7 @@ Runs as a Render Workflow task when one is configured, otherwise in a background
 import os, traceback
 from engine.ops import apply_ops, wall_diff
 from engine.verify import check
+from engine.guard import check_scope
 from engine.model import floor
 from shapely.geometry import Polygon
 from . import store
@@ -46,7 +47,7 @@ def propose(markup_id):
                 log('verifying the proposed change in the Render Sandbox')
                 try:
                     r = vs.verify(p['ops'])
-                    diff, pc, verified_in = r['diff'], r['plan_check'], f'Render Sandbox {vs.id}'
+                    diff, pc, verified_in, guard = r['diff'], r['plan_check'], f'Render Sandbox {vs.id}', r['guard']
                 except Exception as e:
                     log(f'sandbox verification failed ({e}); verifying inside the service')
             if r is None:
@@ -56,11 +57,16 @@ def propose(markup_id):
                 pc = {'before': {'missing': len(before_c['missing']), 'extra': len(before_c['extra'])},
                       'after': {'missing': len(after_c['missing']), 'extra': len(after_c['extra'])}}
                 verified_in = 'web service'
+                guard = check_scope(model, after, p['ops'], m['region'], fid)
         finally:
             if vs: vs.__exit__(None, None, None)
+        log('structure guard: ' + ('passed, nothing changed outside the circled area' if guard['ok'] else 'FAILED: ' + '; '.join(guard['violations'])))
+        if not guard['ok']:
+            store.update_markup(markup_id, status='failed', proposal={**p, 'guard': guard, 'verified_in': verified_in})
+            raise RuntimeError('Rejected by the structure guard: ' + '; '.join(guard['violations']))
         conflict = pc['after']['missing'] + pc['after']['extra'] > pc['before']['missing'] + pc['before']['extra']
         p.update({'backend': be, 'base_version': v['id'], 'diff': diff, 'plan_check': pc,
-                  'conflicts_with_stamped_plan': conflict, 'verified_in': verified_in})
+                  'conflicts_with_stamped_plan': conflict, 'verified_in': verified_in, 'guard': guard})
         store.update_markup(markup_id, status='proposed', proposal=p)
         log('proposal ready, verified in ' + verified_in + (' (differs from the stamped plan; needs your OK)' if conflict else ''))
         return p
@@ -75,6 +81,10 @@ def accept(markup_id, author='owner'):
     if p['base_version'] != v['id']:
         model = v['model']  # ops are coordinate based, so they still apply to a newer version
     new = apply_ops(model, p['ops'])
+    g = check_scope(model, new, p['ops'], m['region'], m.get('floor', 'f1'))
+    if not g['ok']:
+        store.append_log(markup_id, 'accept blocked by structure guard: ' + '; '.join(g['violations']))
+        raise ValueError('Structure guard: ' + '; '.join(g['violations']))
     if p.get('conflicts_with_stamped_plan'):
         floor(new, m.get('floor', 'f1')).setdefault('deviations', []).append(
             {'region': m['region'], 'reason': m['text'], 'markup_id': markup_id, 'approved_by': author})

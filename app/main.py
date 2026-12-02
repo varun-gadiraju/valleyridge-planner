@@ -83,7 +83,10 @@ def preview(mid: str):
 def accept(mid: str):
     m = store.get_markup(mid)
     if not m or m['status'] != 'proposed': raise HTTPException(400, 'Nothing to accept')
-    return {'version': corrector.accept(mid)}
+    try:
+        return {'version': corrector.accept(mid)}
+    except ValueError as e:
+        raise HTTPException(409, str(e))
 
 @app.post('/api/markups/{mid}/reject')
 def reject(mid: str):

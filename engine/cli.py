@@ -8,6 +8,7 @@ import json, sys, os
 from .model import summary
 from .ops import apply_ops, OP_SCHEMA, wall_diff
 from .verify import check
+from .guard import check_scope
 
 WS = os.environ.get('VRP_WORKSPACE', '/workspace')
 
@@ -26,7 +27,8 @@ def preview(model, markup, lines, ops):
         return {'error': str(e)}
     after = check(after_model, lines, markup.get('floor', 'f1'), region)
     d = wall_diff(model, after_model, markup.get('floor', 'f1'))
-    return {'wall_pieces_removed': len(d['removed']), 'wall_pieces_added': len(d['added']),
+    g = check_scope(model, after_model, ops, region, markup.get('floor', 'f1'))
+    return {'structure_guard': {'ok': g['ok'], 'violations': g['violations']},'wall_pieces_removed': len(d['removed']), 'wall_pieces_added': len(d['added']),
             'plan_check_before': {'missing': len(before['missing']), 'extra': len(before['extra'])},
             'plan_check_after': {'missing': [m['center'] for m in after['missing']], 'extra': [m['center'] for m in after['extra']]},
             'conflicts_with_stamped_plan': len(after['missing']) + len(after['extra']) > len(before['missing']) + len(before['extra'])}
@@ -43,7 +45,8 @@ def main():
         after = apply_ops(model, ops)
         region_before = check(model, lines, fid, markup['region']); region_after = check(after, lines, fid, markup['region'])
         full = check(after, lines, fid)
-        print(json.dumps({'model': after, 'diff': wall_diff(model, after, fid),
+        guard = check_scope(model, after, ops, markup['region'], fid)
+        print(json.dumps({'model': after, 'diff': wall_diff(model, after, fid), 'guard': guard,
                           'plan_check': {'before': {'missing': len(region_before['missing']), 'extra': len(region_before['extra'])},
                                          'after': {'missing': len(region_after['missing']), 'extra': len(region_after['extra'])}},
                           'full_check': {'missing': len(full['missing']), 'extra': len(full['extra'])}}))
