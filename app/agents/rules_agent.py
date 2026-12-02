@@ -20,8 +20,8 @@ def run(model, markup, log, previewer=None):
         return {'summary': f"Set the {r['name']} ceiling to {ft.group(1)}'.", 'ops': [{'op': 'set_room', 'room_id': r['id'], 'ceiling_in': int(ft.group(1)) * 12}], 'questions': []}
     if re.search(r"(add|put|should be|needs?|is|there.?s|missing)\s+(a |an |the )?(exterior |interior |outside |garage |carport )?wall|wall (here|goes|belongs|is missing)|close (this|it) (off|in)", t) and not re.search(r"no wall|not a wall|isn.t a wall|remove", t):
         th = float(num.group(1)) if num and float(num.group(1)) <= 12 else (8.0 if re.search(r'exterior|outside|garage|carport', t) else 4.5)
-        a, b = _long_axis(R)
-        return {'summary': f'Add a wall along the circled area ({round(Point(a).distance(Point(b)))}" long).',
+        a, b, how = _wall_line(model, fl, R, th)
+        return {'summary': f'Add a wall {how} ({round(Point(a).distance(Point(b)))}" long).',
                 'ops': [{'op': 'add_wall', 'from': a, 'to': b, 'thickness': th}], 'questions': ['Is this a full-height wall, and does it line up with the walls on either side?']}
     if re.search(r"open|no wall|remove|shouldn.t be|should not be|take out|not there|doesn.t exist", t):
         ops = [{'op': 'remove_walls', 'region': markup['region']}]
@@ -43,3 +43,66 @@ def _long_axis(R):
     else:
         a = ((c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2); b = ((c[3][0] + c[2][0]) / 2, (c[3][1] + c[2][1]) / 2)
     return [round(a[0], 1), round(a[1], 1)], [round(b[0], 1), round(b[1], 1)]
+
+def _wall_line(model, fl, R, th):
+    """Where the wall goes. A long, thin loop is read literally. A round circle only says 'around here', so the wall
+    is snapped to what is there: a stamped-plan line or house edge inside the circle sets its line and direction,
+    and it runs until it meets existing walls on both sides."""
+    import math
+    from shapely.geometry import LineString, Point as Pt
+    from shapely.ops import unary_union
+    from engine.model import walls_geom, outline_geom
+    from app.context import stamped_lines
+    c = list(R.minimum_rotated_rectangle.exterior.coords)[:4]
+    e0, e1 = math.dist(c[0], c[1]), math.dist(c[1], c[2])
+    if max(e0, e1) / max(1e-6, min(e0, e1)) >= 2.0:
+        a, b = _long_axis(R)
+        return a, b, 'along the line you drew'
+    cx, cy = R.centroid.x, R.centroid.y
+    # candidate guide lines inside the circle: stamped-plan lines, then the edges of the house outline
+    guides = []
+    try:
+        for s in stamped_lines()[fl.get('id', 'f1')]:
+            L = LineString(s)
+            if L.length > 24 and L.intersects(R): guides.append((L, 'on the stamped-plan line'))
+    except Exception:
+        pass
+    O = outline_geom(fl).boundary
+    for g in getattr(O, 'geoms', [O]):
+        cs = list(g.coords)
+        for p, q in zip(cs, cs[1:]):
+            L = LineString([p, q])
+            if L.length > 24 and L.intersects(R): guides.append((L, 'on the house edge'))
+    if guides:
+        # nearest guide to the circle's center that runs horizontal or vertical
+        def axis(L):
+            (x0, y0), (x1, y1) = L.coords[0], L.coords[-1]
+            return 'h' if abs(y1 - y0) < abs(x1 - x0) else 'v'
+        L, how = min(guides, key=lambda t: t[0].distance(Pt(cx, cy)))
+        ax = axis(L)
+        (x0, y0), (x1, y1) = L.coords[0], L.coords[-1]
+        # keep the wall's outer face on the guide line: shift by half the thickness toward the circle's center
+        if ax == 'h':
+            y = (y0 + y1) / 2; y += (th / 2) * (1 if cy > y else -1); line = ((cx - 600, y), (cx + 600, y))
+        else:
+            x = (x0 + x1) / 2; x += (th / 2) * (1 if cx > x else -1); line = ((x, cy - 600), (x, cy + 600))
+    else:
+        a, b = _long_axis(R); return a, b, 'across the circled area'
+    # run from the circle until it meets existing walls on each side (max 30 ft each way)
+    W = walls_geom(fl)
+    ux, uy = (1, 0) if ax == 'h' else (0, 1)
+    px, py = (cx, line[0][1]) if ax == 'h' else (line[0][0], cy)
+    ends = []
+    # never run past the ends of the guide line itself
+    gl = [L.coords[0][0], L.coords[-1][0]] if ax == 'h' else [L.coords[0][1], L.coords[-1][1]]
+    lo, hi = min(gl), max(gl); here = px if ax == 'h' else py
+    for sgn in (-1, 1):
+        reach = (here - lo) if sgn < 0 else (hi - here)
+        ray = LineString([(px, py), (px + sgn * ux * min(360, reach), py + sgn * uy * min(360, reach))])
+        hit = ray.intersection(W.buffer(-0.5))
+        if hit.is_empty:
+            d = max(min(360, reach), 6)
+        else:
+            d = min(Pt(px, py).distance(Pt(q)) for g in getattr(hit, 'geoms', [hit]) for q in g.coords) + th / 2
+        ends.append((round(px + sgn * ux * d, 1), round(py + sgn * uy * d, 1)))
+    return list(ends[0]), list(ends[1]), how + ', running wall to wall'

@@ -36,6 +36,14 @@ def check_scope(before, after, ops, region, fid='f1', margin=12.0):
         if fb != fa: res['violations'].append('A non-structural change altered the structure (walls, openings, stairs or ceilings).')
         res['ok'] = not res['violations']; return res
     R = poly(region).buffer(margin)
+    # A new wall the owner asked for may run past the circle to meet other walls (it is shown before accepting),
+    # but only if it starts inside the circle. Its own footprint is the only thing allowed outside.
+    from .geom import seg_box
+    for o in ops:
+        if o['op'] == 'add_wall':
+            fp = seg_box(o['from'], o['to'], float(o.get('thickness', 4.5)))
+            if fp.intersects(poly(region)): R = R.union(fp.buffer(1.0))
+            else: res['violations'].append('A new wall does not touch the circled area.')
     A = walls_geom(floor(before, fid)); B = walls_geom(floor(after, fid))
     outside = A.symmetric_difference(B).difference(R)
     if outside.area > 1.0:
