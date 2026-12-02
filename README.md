@@ -57,6 +57,15 @@ Built for a real custom home (1500 Valleyridge Drive, Austin). First floor today
    create an Environment key for the printed Environment in the Claude Console, and set `ANTHROPIC_AGENT_ID`,
    `ANTHROPIC_ENVIRONMENT_ID`, `ANTHROPIC_ENVIRONMENT_KEY` on `vrp-workflows`.
 
+## Replace furniture with real products
+
+In the Presentation view, tap a piece and paste a product link. The app reads the product page with plain code
+(schema.org data, Open Graph tags, dimension patterns like `84"W x 38"D x 30"H`; no AI) and swaps the piece in at the
+same spot and facing, at the product's real size: pieces with a back (sofas, chairs, beds) keep their back edge where it
+was. The layout check rejects anything that would overlap walls, door swings, built-ins or other furniture. If a
+store blocks automated reads, enter the dimensions, or ask Claude through the connector (`replace_furniture`), which
+reads the page itself. The 3D view shows the same finishes, built-ins and furniture, with a cutaway mode.
+
 ## Chat with the house from claude.ai (your subscription, no API credits)
 
 The web service exposes an MCP connector at `/mcp/<MCP_TOKEN>`. The full URL is printed in the web service's logs at

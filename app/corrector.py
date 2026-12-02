@@ -77,10 +77,10 @@ def propose(markup_id, given=None, given_backend=None):
                 guard = check_scope(model, after, p['ops'], m['region'], fid)
         finally:
             if vs: vs.__exit__(None, None, None)
-        if any(o['op'] == 'move_item' for o in p['ops']):
+        if any(o['op'] in ('move_item', 'replace_item') for o in p['ops']):
             from engine import placement
             lc = placement.check(apply_ops(model, p['ops']), fid)
-            moved = {o['item_id'] for o in p['ops'] if o['op'] == 'move_item'}
+            moved = {o['item_id'] for o in p['ops'] if o['op'] in ('move_item', 'replace_item')}
             bad = [v for v in lc['violations'] if v['item'] in moved]
             log('layout check: ' + ('passed' if not bad else 'FAILED: ' + '; '.join(f"{v['item']} {v['rule']}" for v in bad)))
             if bad:
@@ -88,7 +88,7 @@ def propose(markup_id, given=None, given_backend=None):
         log('structure guard: ' + ('passed, nothing changed outside the circled area' if guard['ok'] else 'FAILED: ' + '; '.join(guard['violations'])))
         if not guard['ok']:
             store.update_markup(markup_id, status='failed', proposal={**p, 'guard': guard, 'verified_in': verified_in})
-            raise RuntimeError('Rejected by the structure guard: ' + '; '.join(guard['violations']))
+            raise RuntimeError('Rejected by the checks: ' + '; '.join(guard['violations']))
         conflict = pc['after']['missing'] + pc['after']['extra'] > pc['before']['missing'] + pc['before']['extra']
         p.update({'backend': be, 'base_version': v['id'], 'diff': diff, 'plan_check': pc,
                   'conflicts_with_stamped_plan': conflict, 'verified_in': verified_in, 'guard': guard})

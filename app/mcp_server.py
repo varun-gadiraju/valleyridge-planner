@@ -122,6 +122,20 @@ def propose_change(summary: str, ops: list[dict], markup_id: str | None = None, 
             'walls_removed': len(p['diff']['removed']), 'walls_added': len(p['diff']['added']),
             'preview': f'{APP_URL}/?markup={mid}', 'next': 'Ask the owner to review the preview and accept it in the app, or call accept_proposal if they say so.'}
 
+@mcp.tool(description=(
+    'Replace a piece of furniture with a real product, at the exact spot and facing of the current piece. Read the '
+    'product page yourself and pass its width and depth in inches (side to side, front to back); the app checks the '
+    'layout and returns a preview link. Use whole_group to replace a set (e.g. a two-piece sectional) with one product.'))
+def replace_furniture(item_id: str, product_url: str, name: str, width_in: float, depth_in: float, height_in: float | None = None,
+                      image_url: str | None = None, price: str | None = None, whole_group: bool = False) -> dict:
+    m = _model(); it = next((i for i in floor(m).get('items', []) if i['id'] == item_id), None)
+    if not it: return {'error': f'no furniture {item_id}; see list_furniture'}
+    op = {'op': 'replace_item', 'item_id': item_id, 'name': name, 'url': product_url, 'width_in': width_in, 'depth_in': depth_in,
+          'whole_group': whole_group, **({'height_in': height_in} if height_in else {}), **({'image': image_url} if image_url else {}), **({'price': price} if price else {})}
+    region = ring_of(item_geom(it).buffer(max(width_in, depth_in)))
+    return propose_change(summary=f"Replace the {it['kind'].replace('_', ' ')} with {name} ({width_in:g}\" W x {depth_in:g}\" D), same spot and facing.",
+                          ops=[op], region=region, note_for_history=f'Replace {item_id} with {name}')
+
 @mcp.tool(description='Accept a verified proposal (only when the owner says so). Saves a new version.')
 def accept_proposal(markup_id: str) -> dict:
     try:

@@ -26,9 +26,13 @@ def check(model, fid='f1'):
     glass = [LineString([w['a'], w['b']]) for w in fl['windows']]
     site = unary_union([outline_geom(fl)] + [poly(r) for r in fl.get('deck', [])]).buffer(2)
     out = []
+    solid = [(i, item_geom(i).buffer(-0.5)) for i in fl.get('items', []) if i.get('kind') != 'rug' and i.get('layer') in ('furniture', 'builtin', 'fixture')]
     for it in fl.get('items', []):
         if it.get('layer') != 'furniture' or it.get('kind') == 'rug': continue
         g = item_geom(it).buffer(-0.5)
+        for o, og in solid:
+            if o is it or (it.get('group') and o.get('group') == it.get('group')): continue
+            if g.intersection(og).area > 2: out.append({'item': it['id'], 'rule': f"overlaps {o['id'].replace('_', ' ')}"})
         if g.intersection(W).area > 1: out.append({'item': it['id'], 'rule': 'overlaps a wall'})
         for tag, s in swings:
             if g.intersection(s).area > 4: out.append({'item': it['id'], 'rule': f'blocks the swing of door {tag}'})

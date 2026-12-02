@@ -43,7 +43,7 @@ function fitView(b) {
 }
 
 function draw() {
-  if (tab === 'pres' && presMod && !PREVIEW) { presMod.draw(svg, PLAN, { ...popts, onRoom: (id) => { if (!moved) openRoom(id); } }); lassoEl = null; $('#legend').hidden = true; return; }
+  if (tab === 'pres' && presMod) { presMod.draw(svg, PREVIEW || PLAN, { ...popts, highlight: PREVIEW ? pendingMarkup?.region : null, onRoom: (id) => { if (!moved) openRoom(id); }, onItem: (id) => { if (!moved) openItem(id); } }); lassoEl = null; $('#legend').hidden = true; return; }
   const D = PREVIEW || PLAN;
   svg.innerHTML = '';
   const root = el('g', {}, svg);
@@ -226,6 +226,31 @@ function openRoom(id) {
   $('#cl').onclick = () => { closeSheet(); document.querySelectorAll('.room.sel').forEach((p) => p.classList.remove('sel')); };
 }
 
+function openItem(id) {
+  const it = (PLAN.items || []).find((x) => x.id === id); if (!it) return;
+  const b = it.center ? [it.center[0] - it.r, it.center[1] - it.r, it.center[0] + it.r, it.center[1] + it.r] : [Math.min(...it.poly.map((p) => p[0])), Math.min(...it.poly.map((p) => p[1])), Math.max(...it.poly.map((p) => p[0])), Math.max(...it.poly.map((p) => p[1]))];
+  const w = Math.round(b[2] - b[0]), d = Math.round(b[3] - b[1]), kind = it.kind.replace('_', ' ');
+  const prod = it.product ? `<div class="prodcard">${it.product.image ? `<img src="${esc(it.product.image)}" alt="">` : ''}<div><b>${esc(it.product.name || 'Product')}</b><br><span class="meta">${esc(it.product.price || '')}</span><br><a href="${esc(it.product.url)}" target="_blank" rel="noopener">Open product page</a></div></div>` : '';
+  sheet(`<h2>${esc(kind[0].toUpperCase() + kind.slice(1))}</h2><p class="sub">${w}" × ${d}" · ${esc(it.source || '')}</p>${prod}
+    <p class="meta" style="margin-top:12px">Paste a product link. It replaces this piece at the exact same spot, facing the same way, at the product's real size.</p>
+    <input type="url" id="purl" placeholder="https://… product page">
+    ${it.group ? `<label class="meta" style="display:flex;gap:6px;margin-top:8px"><input type="checkbox" id="pgroup" checked> Replace the whole set (${esc(it.group)})</label>` : ''}
+    <div class="dims" id="pdims" hidden><label>Width (in)<input type="number" id="pw" step="0.5"></label><label>Depth (in)<input type="number" id="pd" step="0.5"></label><label>Height (in)<input type="number" id="ph" step="0.5"></label></div>
+    <p class="meta" id="pmsg"></p>
+    <div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button><button class="btn primary" id="pgo">Replace</button></div>`);
+  $('#cl').onclick = closeSheet;
+  $('#pgo').onclick = async () => {
+    const url = $('#purl').value.trim(); if (!url) return $('#purl').focus();
+    $('#pgo').disabled = true; $('#pmsg').textContent = 'Reading the product page…';
+    const body = { url, whole_group: !!$('#pgroup')?.checked, width_in: +$('#pw').value || null, depth_in: +$('#pd').value || null, height_in: +$('#ph').value || null };
+    const r = await fetch(`/api/items/${id}/replace`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (r.status === 422) { $('#pdims').hidden = false; $('#pmsg').textContent = (j.product?.name ? `Found "${j.product.name}". ` : '') + j.message; $('#pgo').disabled = false; return; }
+    if (!r.ok) { $('#pmsg').textContent = j.detail || 'Something went wrong'; $('#pgo').disabled = false; return; }
+    pendingMarkup = { region: j.region, id: j.id }; pollMarkup(j.id);
+  };
+}
+
 async function refreshCheck() {
   checkResult = await api('/api/check');
   const n = checkResult.missing.length + checkResult.extra.length;
@@ -247,13 +272,14 @@ $('#underlay').oninput = (e) => { overlay = +e.target.value; draw(); };
 let three = null;
 function selectTab(t) {
   tab = t; for (const [id, k] of [['#tabPlan', 'plan'], ['#tabPres', 'pres'], ['#tabThree', '3d']]) $(id).classList.toggle('on', k === t);
-  $('#three').hidden = t !== '3d'; svg.style.display = t === '3d' ? 'none' : ''; $('#markBtn').hidden = t === '3d'; $('#popts').hidden = t !== 'pres';
+  $('#three').hidden = t !== '3d'; svg.style.display = t === '3d' ? 'none' : ''; $('#markBtn').hidden = t === '3d'; $('#popts').hidden = t !== 'pres'; $('#t3opts').hidden = t !== '3d';
   if (t !== '3d') { setMode(mode); draw(); }
 }
 $('#tabPlan').onclick = () => selectTab('plan');
 $('#tabPres').onclick = async () => { if (!presMod) presMod = await import('./presentation.js'); closeSheet(); selectTab('pres'); };
 for (const [id, k] of [['#oFurn', 'furniture'], ['#oCars', 'cars'], ['#oDark', 'darkWalls']]) $(id).onchange = (e) => { popts[k] = e.target.checked; draw(); };
 $('#oFloor').oninput = (e) => { popts.floorOpacity = +e.target.value / 100; draw(); };
+$('#oCut').onchange = () => three && three.show($('#three'), PLAN, { cutaway: $('#oCut').checked });
 $('#layoutBtn').onclick = async () => { const r = await api('/api/layout-check');
   sheet(`<h2>Layout check</h2><p class="sub">Furniture is checked by fixed rules: no piece overlaps a wall, blocks a door's swing, or sits outside the house; tall pieces (like the TV) can't stand in front of a window. Built-ins come from the stamped plan.</p>
     ${r.ok ? `<div class="q">All clear: ${r.checked} pieces checked.</div>` : `<ul class="list">${r.violations.map((v) => `<li><b>${esc(v.item)}</b> ${esc(v.rule)}</li>`).join('')}</ul>`}
@@ -261,7 +287,7 @@ $('#layoutBtn').onclick = async () => { const r = await api('/api/layout-check')
 $('#tabThree').onclick = async () => {
   selectTab('3d'); $('#legend').hidden = true; $('#hint').textContent = 'Drag to orbit · scroll or pinch to zoom'; closeSheet();
   if (!three) three = await import('./three-view.js');
-  three.show($('#three'), PLAN);
+  three.show($('#three'), PLAN, { cutaway: $('#oCut').checked });
 };
 
 async function load(fit = true) {

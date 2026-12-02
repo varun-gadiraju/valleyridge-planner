@@ -114,6 +114,9 @@ export function draw(svg, D, opts) {
     if (it.kind === 'car' && !opts.cars) continue;
     item(it.kind === 'rug' ? layers.rug : layers[it.layer] || layers.furniture, it, M);
   }
+  for (const it of D.items || []) if (it.product?.name && opts.furniture && it.layer === 'furniture') {
+    const g = it.center ? [it.center[0], it.center[1]] : (() => { const b = bbox(it.poly); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; })();
+    const t = el('text', { x: g[0], y: -g[1] + 2, class: 'pitem prod' }, layers.furniture); t.textContent = it.product.name.split(/[|,–-]/)[0].trim().slice(0, 28).toUpperCase(); }
   // walls on top
   const wallFill = opts.darkWalls ? '#2d2c2a' : '#ffffff', wallStroke = opts.darkWalls ? '#1a1a19' : '#2d2c2a';
   for (const w of D.walls) el('path', { d: pathOf(w.ring, w.holes), fill: wallFill, stroke: wallStroke, 'stroke-width': opts.darkWalls ? 0.6 : 1.3, 'vector-effect': 'non-scaling-stroke' }, top);
@@ -127,4 +130,12 @@ export function draw(svg, D, opts) {
     if (r.kind === 'interior' && r.ceiling_in && !small) { const s = el('text', { x, y: -y + 11, class: 'plabel sub' }, top); s.textContent = `${fmtFt(r.ceiling_in)} CLG`; } }
   // tap targets
   for (const r of D.rooms) for (const g of r.regions) { const p = el('path', { d: pathOf(g.ring, g.holes), fill: 'transparent', 'data-room': r.id, class: 'ptap' }, svg); p.addEventListener('click', () => opts.onRoom(r.id)); }
+  // furniture is tappable on top of rooms: tap a piece to replace it with a real product
+  if (opts.furniture) for (const it of D.items || []) {
+    if (it.layer !== 'furniture' || it.kind === 'rug' || (it.kind === 'car' && !opts.cars)) continue;
+    const t = it.center ? el('circle', { cx: it.center[0], cy: -it.center[1], r: it.r, class: 'itap', 'data-item': it.id }, svg) : el('path', { d: pathOf(it.poly), class: 'itap', 'data-item': it.id }, svg);
+    t.addEventListener('click', (e) => { e.stopPropagation(); opts.onItem && opts.onItem(it.id); });
+  }
+  // proposal preview: outline the changed area
+  if (opts.highlight) el('path', { d: pathOf(opts.highlight), class: 'mk' }, svg);
 }

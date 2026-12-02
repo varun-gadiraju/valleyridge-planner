@@ -16,6 +16,7 @@ OP_SCHEMA = {
   'remove_room': {'room_id': 'room id'},
   'note': {'at': '[x,y]', 'text': 'something to confirm with the builder/architect; changes no geometry'},
   'set_door_type': {'door_id': 'door id (see list_doors)', 'type': "'swing' | 'pocket' | 'barn' | 'double'", 'note': 'changes only how that door operates; the opening and walls stay exactly as they are'},
+  'replace_item': {'item_id': 'furniture id', 'whole_group': 'optional true: replace the whole set (e.g. both sectional pieces) with this one product', 'name': 'product name', 'url': 'product page', 'width_in': 'number (side to side)', 'depth_in': 'number (front to back)', 'height_in': 'optional number', 'color': 'optional #hex', 'image': 'optional image url', 'price': 'optional text', 'note': 'keeps the exact center and facing of the piece it replaces'},
   'move_item': {'item_id': 'furniture id', 'to': 'optional [x,y] new center', 'by': 'optional [dx,dy] inches', 'rotate': 'optional 90|180|270'},
 }
 
@@ -72,6 +73,40 @@ def apply_op(model, op):
         if d is None: raise ValueError(f"no door {op['door_id']}")
         if op['type'] not in ('swing', 'pocket', 'barn', 'double'): raise ValueError('type must be swing, pocket, barn or double')
         d['type'] = op['type']
+    elif kind == 'replace_item':
+        it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)
+        if it is None: raise ValueError(f"no item {op['item_id']}")
+        if it.get('layer') != 'furniture': raise ValueError('only furniture can be replaced; built-ins come from the plan')
+        if op.get('whole_group') and it.get('group'):
+            # replace the whole set (e.g. both sectional pieces) with one product, centered where the set was
+            members = [i for i in fl['items'] if i.get('group') == it['group']]
+            from .placement import item_geom
+            b = unary_union([item_geom(i) for i in members]).bounds
+            fl['items'] = [i for i in fl['items'] if i.get('group') != it['group'] or i is it]
+            it.pop('group', None)
+            if 'poly' in it: it['poly'] = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]
+        W, Dp = float(op['width_in']), float(op['depth_in'])
+        if not (6 <= W <= 240 and 6 <= Dp <= 240): raise ValueError('product size looks wrong (expect 6 to 240 inches)')
+        if 'center' in it:
+            cx, cy = it['center']; it['r'] = round(max(W, Dp) / 2, 1)
+        else:
+            xs = [p[0] for p in it['poly']]; ys = [p[1] for p in it['poly']]
+            cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            # keep the facing: the 'width' runs along the side the piece faces from (its back / head), else its long side
+            facing = it.get('back') or it.get('head') or it.get('front')
+            along_x = facing in ('n', 's') if facing else (max(xs) - min(xs)) >= (max(ys) - min(ys))
+            w2, d2 = (W / 2, Dp / 2) if along_x else (Dp / 2, W / 2)
+            # pieces with a back (sofas, chairs, beds) stay against the same line: keep the back edge, not the center
+            back = it.get('back') or it.get('head')
+            if back == 'n': cy = max(ys) - d2
+            elif back == 's': cy = min(ys) + d2
+            elif back == 'e': cx = max(xs) - w2
+            elif back == 'w': cx = min(xs) + w2
+            if it['kind'] == 'car': w2, d2 = (max(W, Dp) / 2, min(W, Dp) / 2) if it.get('front') in ('e', 'w') else (min(W, Dp) / 2, max(W, Dp) / 2)
+            it['poly'] = [[round(cx - w2, 1), round(cy - d2, 1)], [round(cx + w2, 1), round(cy - d2, 1)], [round(cx + w2, 1), round(cy + d2, 1)], [round(cx - w2, 1), round(cy + d2, 1)]]
+        it['product'] = {k: op.get(k) for k in ('name', 'url', 'image', 'price', 'color') if op.get(k)}
+        if op.get('height_in'): it['height_in'] = float(op['height_in'])
+        it['source'] = 'product: ' + (op.get('name') or op.get('url') or 'link')
     elif kind == 'move_item':
         it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)
         if it is None: raise ValueError(f"no item {op['item_id']}")

@@ -15,7 +15,7 @@ function extrude(ring, holes, z0, z1, mat) {
   const m = new THREE.Mesh(g, mat); m.position.z = z0 * S; return m;
 }
 
-export function show(el, plan) {
+export function show(el, plan, opts = {}) {
   host = el;
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -35,9 +35,12 @@ export function show(el, plan) {
   const floorMat = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 1 });
   const extMat = new THREE.MeshStandardMaterial({ color: 0xd6d3cb, roughness: 1 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x9cc3dd, transparent: true, opacity: 0.45, roughness: 0.1 });
-  const H = plan.ceiling_in || 120;
-  for (const r of plan.outline) group.add(extrude(r, [], -4, 0, floorMat));
-  for (const r of plan.deck || []) group.add(extrude(r, [], -6, -1, extMat));
+  const H = opts.cutaway ? 48 : (plan.ceiling_in || 120);
+  const pres = plan.presentation;
+  if (pres) addFinishesAndItems(plan, pres); else {
+    for (const r of plan.outline) group.add(extrude(r, [], -4, 0, floorMat));
+    for (const r of plan.deck || []) group.add(extrude(r, [], -6, -1, extMat));
+  }
   for (const w of plan.walls) {
     const m = extrude(w.ring, w.holes, 0, H, wallMat); group.add(m);
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), new THREE.LineBasicMaterial({ color: 0x9a988f }));
@@ -46,10 +49,67 @@ export function show(el, plan) {
   for (const w of plan.windows) {
     const [a, b] = [w.a, w.b]; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, n = [-dy / L * 4, dx / L * 4];
     const ring = [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]];
-    group.add(extrude(ring, [], 24, 96, glassMat));
+    if (!opts.cutaway) group.add(extrude(ring, [], 24, 96, glassMat));
   }
   const [x0, y0, x1, y1] = plan.bounds; const cx = (x0 + x1) / 2 * S, cy = (y0 + y1) / 2 * S, span = Math.max(x1 - x0, y1 - y0) * S;
   controls.target.set(cx, cy, 1.2); camera.position.set(cx - span * 0.55, cy - span * 0.9, span * 0.85);
   resize();
 }
 function resize() { if (!renderer || !host) return; const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); }
+
+// ---------- finishes + furniture (same data as the Presentation view) ----------
+const texCache = {};
+function plankTexture(color, vertical) {
+  const key = color + vertical; if (texCache[key]) return texCache[key];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+  const base = new THREE.Color(color);
+  // 7.5" x 74.8" planks; the canvas tile covers 30" x 150"
+  g.fillStyle = '#' + base.getHexString(); g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4; i++) for (let k = -1; k < 3; k++) {
+    const t = base.clone().offsetHSL(0, 0, [0, -0.03, 0.035, -0.015][(i + k + 4) % 4]); g.fillStyle = '#' + t.getHexString();
+    const y0 = ((k * 74.8 + [0, 37, 18, 56][i]) / 150) * 256; g.fillRect(i * 64, y0, 64, 74.8 / 150 * 256);
+    g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1; g.strokeRect(i * 64, y0, 64, 74.8 / 150 * 256);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  const w = 30 * S, h = 150 * S; t.repeat.set(vertical ? 1 / w : 1 / h, vertical ? 1 / h : 1 / w); if (!vertical) t.rotation = Math.PI / 2;
+  return (texCache[key] = t);
+}
+function finishMaterial(f) {
+  if (!f) return new THREE.MeshStandardMaterial({ color: 0xdddddd });
+  if (f.pattern === 'plank') return new THREE.MeshStandardMaterial({ map: plankTexture(f.color, f.direction === 'vertical'), roughness: 0.8 });
+  if (f.pattern === 'checker') {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = f.color; g.fillRect(0, 0, 64, 64); g.fillStyle = f.color2; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / (24 * S), 1 / (24 * S)); t.rotation = Math.PI / 4; t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 });
+  }
+  return new THREE.MeshStandardMaterial({ color: f.color, roughness: f.pattern === 'epoxy' ? 0.35 : 0.85 });
+}
+function flat(ring, z, mat) { const g = new THREE.ShapeGeometry(shape(ring)); const m = new THREE.Mesh(g, mat); m.position.z = z * S; return m; }
+const HEIGHT = { counter: 36, island: 36, cabinet: 84, bench: 18, shelves_box: 84, shelves: 84, sink: 36.2, fridge: 84, wine: 34, range: 36, washer: 40,
+  fireplace: 54, toilet: 30, tub: 22, shower: 0.6, bed: 24, nightstand: 26, table: 30, rug: 0.4, sofa: 32, armchair: 32, round_table: 18,
+  tv: 34, stool: 30, desk: 30, round_chair: 32, car: 58, plant: 40 };
+function addFinishesAndItems(plan, pres) {
+  const F = pres.finishes, RF = pres.room_finish, M = pres.materials;
+  for (const r of plan.outline) group.add(flat(r, 0, finishMaterial(F.wood)));
+  for (const r of plan.deck || []) group.add(flat(r, -0.5, finishMaterial(F[RF.back_deck])));
+  for (const x of plan.exterior_areas || []) group.add(flat(x.poly, 0.05, finishMaterial(F[x.id === 'carport' ? RF.carport : RF.covered_porch])));
+  for (const [rid, polys] of Object.entries(pres.floor_areas || {})) for (const pl of polys) group.add(flat(pl, 0.1, finishMaterial(F[RF[rid]])));
+  for (const it of plan.items || []) {
+    const color = it.product?.color || (M[it.material] || {}).color || '#cccccc';
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
+    let h = it.height_in || HEIGHT[it.kind] || 30, z0 = 0;
+    if (it.kind === 'tv') { z0 = 54; h = 34; }
+    if (it.kind === 'sink') { z0 = 35.5; h = 0.8; }
+    if (it.kind === 'round_table' && it.r > 14) h = 18; else if (it.kind === 'round_table') h = 28;
+    const ring = it.center ? Array.from({ length: 24 }, (_, i) => [it.center[0] + it.r * Math.cos(i / 24 * 2 * Math.PI), it.center[1] + it.r * Math.sin(i / 24 * 2 * Math.PI)]) : it.poly;
+    if (it.kind === 'counter' || it.kind === 'island') {
+      group.add(extrude(ring, [], 0, 34.5, new THREE.MeshStandardMaterial({ color: (M[it.cab] || M.oak_cab || {}).color || '#cdb38d', roughness: 0.8 })));
+      group.add(extrude(ring, [], 34.5, 36, new THREE.MeshStandardMaterial({ color, roughness: 0.4 })));
+      continue;
+    }
+    if (it.kind === 'bed') { group.add(extrude(ring, [], 0, 24, mat)); continue; }
+    if (it.kind === 'shower') { group.add(flat(ring, 0.6, finishMaterial(F.penny))); continue; }
+    if (it.kind === 'plant') { group.add(extrude(ring, [], 0, 40, new THREE.MeshStandardMaterial({ color: '#5d7f4a', roughness: 0.9 }))); continue; }
+    group.add(extrude(ring, [], z0, z0 + h, mat));
+  }
+}

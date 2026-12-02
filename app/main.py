@@ -131,6 +131,38 @@ def create_markup(m: MarkupIn):
     _dispatch(mid)
     return store.get_markup(mid)
 
+class ReplaceIn(BaseModel):
+    url: str
+    width_in: float | None = None
+    depth_in: float | None = None
+    height_in: float | None = None
+    whole_group: bool = False
+
+@app.post('/api/items/{item_id}/replace')
+def replace_item(item_id: str, r: ReplaceIn):
+    """Swap a piece of furniture for a product from a link, at the same spot and facing. Plain code, no AI."""
+    from .products import read_product
+    from engine.placement import item_geom
+    from engine.geom import ring_of
+    m = store.latest()['model']
+    it = next((i for i in m['floors'][0].get('items', []) if i['id'] == item_id), None)
+    if not it or it.get('layer') != 'furniture': raise HTTPException(404, 'No furniture with that id')
+    info = read_product(r.url)
+    for k in ('width_in', 'depth_in', 'height_in'):
+        if getattr(r, k): info[k] = getattr(r, k)
+    if not info.get('width_in') or not info.get('depth_in'):
+        return JSONResponse({'need_dimensions': True, 'product': info,
+                             'message': info.get('error') or "Couldn't find the size on that page. Enter width and depth (inches)."}, status_code=422)
+    op = {'op': 'replace_item', 'item_id': item_id, 'whole_group': r.whole_group, **{k: info.get(k) for k in ('name', 'url', 'image', 'price', 'width_in', 'depth_in', 'height_in') if info.get(k)}}
+    region = ring_of(item_geom(it).buffer(max(info['width_in'], info['depth_in'])))
+    name = info.get('name') or 'the linked product'
+    mid = store.create_markup('f1', region, f"Replace {it['kind'].replace('_', ' ')} with {name}", 'owner')
+    def run():
+        try: corrector.propose(mid, given={'summary': f"Replace the {it['kind'].replace('_', ' ')} with {name} ({info['width_in']:g}\" W x {info['depth_in']:g}\" D), same spot and facing.", 'ops': [op], 'questions': []}, given_backend='product link (code)')
+        except Exception: pass
+    threading.Thread(target=run, daemon=True).start()
+    return store.get_markup(mid)
+
 @app.get('/api/markups/{mid}')
 def get_markup(mid: str):
     m = store.get_markup(mid)
