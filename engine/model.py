@@ -81,3 +81,18 @@ def summary(model, fid='f1', region=None):
     return {'floor': fid, 'region_bbox': [round(v) for v in R.bounds] if R is not None else None,
             'walls_in_region': walls, 'doors': doors, 'windows': wins, 'rooms_nearby': rooms,
             'deviations': fl.get('deviations', [])}
+
+def door_list(model, fid='f1'):
+    fl = floor(model, fid); regs = room_regions(fl); names = {r['id']: r['name'] for r in fl['rooms']}
+    out = []
+    for d in fl['doors']:
+        h, c = d['hinge'], d['closed']; mx, my = (h[0] + c[0]) / 2, (h[1] + c[1]) / 2
+        dx, dy = c[0] - h[0], c[1] - h[1]; L = math.hypot(dx, dy) or 1; nx, ny = -dy / L, dx / L
+        sides = []
+        for s in (1, -1):
+            p = Point(mx + nx * 18 * s, my + ny * 18 * s)
+            rid = next((k for k, g in regs.items() if g.buffer(2).contains(p)), None)
+            sides.append(names.get(rid, 'hall'))
+        out.append({'id': d['id'], 'tag': d.get('tag'), 'type': d.get('type', 'swing'), 'width_in': d['width'],
+                    'between': sides, 'center': [round(mx), round(my)]})
+    return out

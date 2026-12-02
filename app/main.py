@@ -10,7 +10,28 @@ from . import store, corrector, sandbox_runner
 from .context import stamped_lines
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-app = FastAPI(title='Valleyridge Planner')
+
+# MCP connector for claude.ai, served at /mcp/<MCP_TOKEN> (the token keeps the URL private)
+import contextlib
+from .mcp_server import mcp
+from mcp.server.transport_security import TransportSecuritySettings
+import re as _re
+MCP_TOKEN = _re.sub(r'[^A-Za-z0-9]', '', os.environ.get('MCP_TOKEN', ''))[:48]
+if MCP_TOKEN:
+    print(f"Claude connector URL: {(os.environ.get('RENDER_EXTERNAL_URL') or 'http://localhost:8000').rstrip('/')}/mcp/{MCP_TOKEN}", flush=True)
+_mcp_app = mcp.streamable_http_app(streamable_http_path=f'/mcp/{MCP_TOKEN}', stateless_http=True, json_response=True,
+                                   transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False)) if MCP_TOKEN else None
+
+@contextlib.asynccontextmanager
+async def lifespan(app):
+    if _mcp_app is None:
+        yield; return
+    async with mcp.session_manager.run():
+        yield
+
+app = FastAPI(title='Valleyridge Planner', lifespan=lifespan)
+if _mcp_app is not None:
+    app.router.routes.extend(_mcp_app.routes)
 store.init(json.load(open(os.path.join(ROOT, 'seed', 'house.json'))))
 
 def _migrate_presentation():
@@ -62,7 +83,7 @@ class MarkupIn(BaseModel):
 @app.get('/api/status')
 def status():
     v = store.latest()
-    return {'version': v['id'], 'agent_backend': corrector.backend_name(), 'workflows': bool(WORKFLOW and os.environ.get('RENDER_API_KEY')), 'sandbox_verify': sandbox_runner.configured()}
+    return {'version': v['id'], 'agent_backend': corrector.backend_name(), 'mcp': bool(MCP_TOKEN), 'workflows': bool(WORKFLOW and os.environ.get('RENDER_API_KEY')), 'sandbox_verify': sandbox_runner.configured()}
 
 @app.get('/api/plan')
 def plan(floor: str = 'f1', version: int | None = None):

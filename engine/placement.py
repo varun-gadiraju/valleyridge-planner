@@ -22,7 +22,7 @@ def swing(d):
 def check(model, fid='f1'):
     fl = floor(model, fid)
     W = walls_geom(fl)
-    swings = [(d.get('tag') or d['id'], swing(d)) for d in fl['doors']]
+    swings = [(d.get('tag') or d['id'], swing(d)) for d in fl['doors'] if d.get('type', 'swing') in ('swing', 'double')]
     glass = [LineString([w['a'], w['b']]) for w in fl['windows']]
     site = unary_union([outline_geom(fl)] + [poly(r) for r in fl.get('deck', [])]).buffer(2)
     out = []

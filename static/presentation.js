@@ -120,9 +120,7 @@ export function draw(svg, D, opts) {
   for (const w of D.windows) { const [a, b] = [w.a, w.b], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, n = [-dy / L * 2.4, dx / L * 2.4];
     el('path', { d: 'M' + [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]].map(P).join('L') + 'Z', fill: '#f4f8fa', stroke: wallStroke, 'stroke-width': 0.6 }, top);
     el('line', { x1: a[0], y1: -a[1], x2: b[0], y2: -b[1], stroke: '#8fb5cc', 'stroke-width': 0.9 }, top); }
-  for (const d of D.doors) { const h = d.hinge, c = d.closed, o = d.open, r = Math.hypot(c[0] - h[0], c[1] - h[1]), cross = (c[0] - h[0]) * (o[1] - h[1]) - (c[1] - h[1]) * (o[0] - h[0]);
-    el('line', { x1: h[0], y1: -h[1], x2: o[0], y2: -o[1], stroke: '#3b3a37', 'stroke-width': 1.6 }, top);
-    el('path', { d: `M${P(c)} A${r},${r} 0 0 ${cross > 0 ? 0 : 1} ${P(o)}`, fill: 'none', stroke: '#6e6a63', 'stroke-width': 0.6 }, top); }
+  for (const d of D.doors) window.drawDoor(top, d, { leaf: '', arc: '' }, { leaf: { stroke: '#3b3a37', 'stroke-width': 1.6 }, arc: { fill: 'none', stroke: '#6e6a63', 'stroke-width': 0.6 } });
   // labels
   for (const r of D.rooms) { const [x, y] = (pres.label_at || {})[r.id] || r.at; const small = r.area_sqft && r.area_sqft < 70;
     const t = el('text', { x, y: -y, class: 'plabel' + (small ? ' small' : '') }, top); t.textContent = r.name.toUpperCase();

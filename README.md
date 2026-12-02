@@ -57,6 +57,15 @@ Built for a real custom home (1500 Valleyridge Drive, Austin). First floor today
    create an Environment key for the printed Environment in the Claude Console, and set `ANTHROPIC_AGENT_ID`,
    `ANTHROPIC_ENVIRONMENT_ID`, `ANTHROPIC_ENVIRONMENT_KEY` on `vrp-workflows`.
 
+## Chat with the house from claude.ai (your subscription, no API credits)
+
+The web service exposes an MCP connector at `/mcp/<MCP_TOKEN>`. The full URL is printed in the web service's logs at
+startup ("Claude connector URL: ..."). In claude.ai: Settings → Connectors → Add custom connector → paste the URL.
+Then ask things like "make the master closet door a pocket door" or "move the desk to the center of the office".
+Claude reads the model and writes the edit; the app runs it in a Render Sandbox, applies the structure guard and the
+stamped-plan/layout checks, and returns a preview link. Nothing is saved until you accept. Keep the URL private:
+anyone with it can propose (not accept without you) changes.
+
 ## Run locally
 
 ```bash

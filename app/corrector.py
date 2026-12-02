@@ -19,13 +19,15 @@ def backend_name():
     if os.environ.get('ANTHROPIC_API_KEY'): return 'messages'
     return 'rules'
 
-def propose(markup_id):
+def propose(markup_id, given=None, given_backend=None):
+    """given: a proposal written by an outside assistant (e.g. Claude in claude.ai via MCP). It skips the agents
+    and goes straight to the same sandbox verification, structure guard and checks."""
     m = store.get_markup(markup_id)
     v = store.latest(); model = v['model']; lines = stamped_lines()
     log = lambda s: store.append_log(markup_id, s)
     be = backend_name()
     store.update_markup(markup_id, status='running')
-    log(f'agent backend: {be}')
+    if given is None: log(f'agent backend: {be}')
     try:
         agent = {'managed': managed_agent, 'messages': messages_agent, 'rules': rules_agent}[be]
         fid = m.get('floor', 'f1')
@@ -40,7 +42,10 @@ def propose(markup_id):
             # Code first: simple, clear requests are handled by deterministic rules (no AI, no tokens).
             # Claude is called only when the rules can't understand the request.
             p = None
-            if os.environ.get('CODE_FIRST', '1') != '0' and be != 'rules':
+            if given is not None:
+                p, be = dict(given), given_backend or 'external'
+                log(f'proposal written by {be}')
+            elif os.environ.get('CODE_FIRST', '1') != '0' and be != 'rules':
                 r = rules_agent.run(model, m, log)
                 if r.get('confident', True):
                     p, be = r, 'rules'

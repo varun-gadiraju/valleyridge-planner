@@ -75,12 +75,7 @@ function draw() {
     el('line', { x1: a[0], y1: -a[1], x2: b[0], y2: -b[1], class: 'win' }, base);
   }
   // doors: open leaf + swing arc
-  for (const d of D.doors) {
-    const h = d.hinge, c = d.closed, o = d.open, r = Math.hypot(c[0] - h[0], c[1] - h[1]);
-    el('line', { x1: h[0], y1: -h[1], x2: o[0], y2: -o[1], class: 'leaf' }, base);
-    const cross = (c[0] - h[0]) * (o[1] - h[1]) - (c[1] - h[1]) * (o[0] - h[0]);
-    el('path', { d: `M${P(c)} A${r},${r} 0 0 ${cross > 0 ? 0 : 1} ${P(o)}`, class: 'arc' }, base);
-  }
+  for (const d of D.doors) drawDoor(base, d, { leaf: 'leaf', arc: 'arc' });
   // room labels + design placeholders
   for (const r of D.rooms) {
     const [x, y] = r.at;
@@ -105,6 +100,20 @@ function draw() {
   }
   $('#legend').hidden = !(PREVIEW || showCheck);
   lassoEl = null;
+}
+
+// door symbols by type: swing (leaf + arc), pocket (slides into the wall), barn (slides along the wall face), double
+function drawDoor(g, d, cls, styles = {}) {
+  const h = d.hinge, c = d.closed, o = d.open, r = Math.hypot(c[0] - h[0], c[1] - h[1]), type = d.type || 'swing';
+  const ux = (c[0] - h[0]) / r, uy = (c[1] - h[1]) / r, nx = (o[0] - h[0]) / r, ny = (o[1] - h[1]) / r;
+  const L = (a, b, extra = {}) => el('line', { x1: a[0], y1: -a[1], x2: b[0], y2: -b[1], class: cls.leaf, ...styles.leaf, ...extra }, g);
+  const arc = (from, to, rad, hinge) => { const cross = (from[0] - hinge[0]) * (to[1] - hinge[1]) - (from[1] - hinge[1]) * (to[0] - hinge[0]); el('path', { d: `M${P(from)} A${rad},${rad} 0 0 ${cross > 0 ? 0 : 1} ${P(to)}`, class: cls.arc, ...styles.arc }, g); };
+  if (type === 'pocket') { const pk = { stroke: '#c8693a', 'stroke-width': 1.8 };
+    L(h, [h[0] - ux * r, h[1] - uy * r], { ...pk, 'stroke-dasharray': '4 3' }); L([h[0] - ux * r * 0.2, h[1] - uy * r * 0.2], [h[0] + ux * r * 0.25, h[1] + uy * r * 0.25], pk);
+    el('text', { x: (h[0] + c[0]) / 2, y: -((h[1] + c[1]) / 2) - 3, class: 'pitem', fill: '#c8693a' }, g).textContent = 'POCKET'; return; }
+  if (type === 'barn') { const off = 4, a = [h[0] + nx * off - ux * r * 0.5, h[1] + ny * off - uy * r * 0.5], b = [a[0] + ux * r, a[1] + uy * r]; L(a, b); L([a[0] - ux * r * 0.5, a[1] - uy * r * 0.5], [b[0] + ux * r * 0.1, b[1] + uy * r * 0.1], { 'stroke-dasharray': '2 2', 'stroke-width': 0.6 }); return; }
+  if (type === 'double') { const m = [h[0] + ux * r / 2, h[1] + uy * r / 2], rr = r / 2; const o1 = [h[0] + nx * rr, h[1] + ny * rr], o2 = [c[0] + nx * rr, c[1] + ny * rr]; L(h, o1); arc(m, o1, rr, h); L(c, o2); arc(m, o2, rr, c); return; }
+  L(h, o); arc(c, o, r, h);
 }
 
 // ---------- pan / pinch / lasso ----------
@@ -261,4 +270,10 @@ async function load(fit = true) {
   draw();
 }
 window.addEventListener('resize', () => { if (PLAN) { const v = view; fitView(PLAN.bounds); } });
-load().then(refreshCheck);
+load().then(refreshCheck).then(() => {
+  // opened from a claude.ai proposal link: show that proposal with Accept / Reject
+  const mid = new URLSearchParams(location.search).get('markup');
+  if (mid) { pendingMarkup = {}; pollMarkup(mid); }
+});
+
+window.drawDoor = drawDoor;

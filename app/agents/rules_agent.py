@@ -11,6 +11,16 @@ def run(model, markup, log, previewer=None):
     if re.search(r'\b(move|shift|slide|center|centre|put|rotate|turn)\b', t) and not re.search(r'\bwall|door|window\b', t):
         r = _move_furniture(model, fl, R, t, num, ft)
         if r: return r
+    m_type = re.search(r'\b(pocket|barn|double|swing(?:ing)?)\b', t)
+    if m_type and 'door' in t and not re.search(r'\b(add|new)\b', t):
+        from engine.geom import poly as _p
+        from shapely.geometry import LineString as _L
+        ds = [d for d in fl['doors'] if R.buffer(6).intersects(_L([d['hinge'], d['closed']]))]
+        if ds:
+            d = max(ds, key=lambda d: R.buffer(6).intersection(_L([d['hinge'], d['closed']])).length)
+            typ = {'swinging': 'swing'}.get(m_type.group(1), m_type.group(1))
+            return {'summary': f'Make this {d["width"]}" door a {typ} door (same opening, nothing else changes).',
+                    'ops': [{'op': 'set_door_type', 'door_id': d['id'], 'type': typ}], 'questions': []}
     if 'door' in t and not re.search(r'no door|remove|take out', t):
         w = float(num.group(1)) if num else (float(ft.group(1)) * 12 if ft else 30)
         return {'summary': f'Add a {int(w)}" door in the circled wall.', 'ops': [{'op': 'add_door', 'at': c, 'width': w}], 'questions': ['Which way should it swing?']}

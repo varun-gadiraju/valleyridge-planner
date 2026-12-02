@@ -11,7 +11,7 @@ from shapely.geometry import LineString
 from .geom import poly
 from .model import floor, walls_geom
 
-STRUCTURAL_OPS = {'remove_walls', 'add_wall', 'add_door', 'add_window', 'remove_openings'}
+STRUCTURAL_OPS = {'remove_walls', 'add_wall', 'add_door', 'add_window', 'remove_openings', 'set_door_type'}
 STRUCT_KEYS = ('outline', 'walls', 'doors', 'windows', 'stairs', 'builtins', 'deck', 'exterior_areas', 'ceiling_in')
 
 def fingerprint(model, fid='f1', room_ids=None):
@@ -29,11 +29,22 @@ def _openings(fl):
 
 def check_scope(before, after, ops, region, fid='f1', margin=12.0):
     structural = any(o['op'] in STRUCTURAL_OPS for o in ops) or any(o['op'] == 'set_room' and o.get('ceiling_in') is not None for o in ops)
-    ids = {r['id'] for r in floor(before, fid).get('rooms', [])}
+    ids = {r['id'] for r in floor(before, fid).get('rooms', [])} & {r['id'] for r in floor(after, fid).get('rooms', [])}
     fb, fa = fingerprint(before, fid, ids), fingerprint(after, fid, ids)
     res = {'structural_change_requested': structural, 'fingerprint_before': fb, 'fingerprint_after': fa, 'violations': []}
     if not structural:
         if fb != fa: res['violations'].append('A non-structural change altered the structure (walls, openings, stairs or ceilings).')
+        res['ok'] = not res['violations']; return res
+    if ops and all(o['op'] == 'set_door_type' for o in ops):
+        named = {o['door_id'] for o in ops}
+        fb_ = floor(before, fid); fa_ = floor(after, fid)
+        if fb_['walls'] != fa_['walls'] or fb_['windows'] != fa_['windows']: res['violations'].append('Walls or windows changed during a door-type change.')
+        db = {d['id']: d for d in fb_['doors']}; da = {d['id']: d for d in fa_['doors']}
+        if set(db) != set(da): res['violations'].append('Doors were added or removed during a door-type change.')
+        for k in db:
+            if k in da and k not in named and db[k] != da[k]: res['violations'].append(f'Door {k} changed but was not named.')
+            if k in da and k in named and {x: v for x, v in db[k].items() if x != 'type'} != {x: v for x, v in da[k].items() if x != 'type'}:
+                res['violations'].append(f'Door {k} moved or resized; only its type may change.')
         res['ok'] = not res['violations']; return res
     R = poly(region).buffer(margin)
     # A new wall the owner asked for may run past the circle to meet other walls (it is shown before accepting),

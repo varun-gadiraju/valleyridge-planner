@@ -15,6 +15,7 @@ OP_SCHEMA = {
   'set_room': {'room_id': 'existing room id, or omit to create', 'name': 'optional', 'at': 'optional [x,y] label point', 'ceiling_in': 'optional inches'},
   'remove_room': {'room_id': 'room id'},
   'note': {'at': '[x,y]', 'text': 'something to confirm with the builder/architect; changes no geometry'},
+  'set_door_type': {'door_id': 'door id (see list_doors)', 'type': "'swing' | 'pocket' | 'barn' | 'double'", 'note': 'changes only how that door operates; the opening and walls stay exactly as they are'},
   'move_item': {'item_id': 'furniture id', 'to': 'optional [x,y] new center', 'by': 'optional [dx,dy] inches', 'rotate': 'optional 90|180|270'},
 }
 
@@ -66,6 +67,11 @@ def apply_op(model, op):
             if op.get(k) is not None: r[k] = op[k]
     elif kind == 'remove_room':
         fl['rooms'] = [r for r in fl['rooms'] if r['id'] != op['room_id']]
+    elif kind == 'set_door_type':
+        d = next((x for x in fl['doors'] if x['id'] == op['door_id']), None)
+        if d is None: raise ValueError(f"no door {op['door_id']}")
+        if op['type'] not in ('swing', 'pocket', 'barn', 'double'): raise ValueError('type must be swing, pocket, barn or double')
+        d['type'] = op['type']
     elif kind == 'move_item':
         it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)
         if it is None: raise ValueError(f"no item {op['item_id']}")
