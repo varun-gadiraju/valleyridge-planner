@@ -12,7 +12,7 @@ function defs(svg, pres) {
   const pat = (id, w, h, extra = {}) => el('pattern', { id, width: w, height: h, patternUnits: 'userSpaceOnUse', ...extra }, d);
   const F = pres.finishes;
   // white oak planks: 7.5" x 74.8", staggered, slight tone variation
-  { const c = F.wood.color, p = pat('f-plank', 224.4, 30);
+  { const c = F.wood.color, p = pat('f-plank', 224.4, 30, F.wood.direction === 'vertical' ? { patternTransform: 'rotate(90)' } : {});
     const tones = [0, -0.05, 0.06, -0.025];
     [[0, 0], [0, 7.5], [0, 15], [0, 22.5]].forEach(([x, y], i) => {
       const off = [0, 37, 18, 56][i];

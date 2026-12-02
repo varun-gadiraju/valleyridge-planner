@@ -1,11 +1,12 @@
 {
- "version": 4,
+ "version": 5,
  "source": "Material Specifications (Etch Design Group, 8/12/2026, gadiraju changes)",
  "finishes": {
   "wood": {
    "label": "Dark white oak, wire brushed (owner selection)",
    "pattern": "plank",
    "color": "#7b5637",
+   "direction": "vertical",
    "note": "Owner chose dark white oak; the spec sheet still lists FL-01 Opt. A (Katmai hickory) and Opt. B (Cielo white oak). 7.5\" x 74.8\" planks per FL-01."
   },
   "checker": {
