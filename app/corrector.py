@@ -72,6 +72,14 @@ def propose(markup_id):
                 guard = check_scope(model, after, p['ops'], m['region'], fid)
         finally:
             if vs: vs.__exit__(None, None, None)
+        if any(o['op'] == 'move_item' for o in p['ops']):
+            from engine import placement
+            lc = placement.check(apply_ops(model, p['ops']), fid)
+            moved = {o['item_id'] for o in p['ops'] if o['op'] == 'move_item'}
+            bad = [v for v in lc['violations'] if v['item'] in moved]
+            log('layout check: ' + ('passed' if not bad else 'FAILED: ' + '; '.join(f"{v['item']} {v['rule']}" for v in bad)))
+            if bad:
+                guard = {**guard, 'ok': False, 'violations': guard['violations'] + [f"{v['item']} {v['rule']}" for v in bad]}
         log('structure guard: ' + ('passed, nothing changed outside the circled area' if guard['ok'] else 'FAILED: ' + '; '.join(guard['violations'])))
         if not guard['ok']:
             store.update_markup(markup_id, status='failed', proposal={**p, 'guard': guard, 'verified_in': verified_in})

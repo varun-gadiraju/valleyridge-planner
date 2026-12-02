@@ -1,5 +1,5 @@
 {
- "version": 5,
+ "version": 6,
  "source": "Material Specifications (Etch Design Group, 8/12/2026, gadiraju changes)",
  "finishes": {
   "wood": {
@@ -1174,7 +1174,8 @@
    ],
    "label": null,
    "source": "placeholder",
-   "back": "n"
+   "back": "n",
+   "group": "sectional"
   },
   {
    "id": "sofa_ret",
@@ -1201,7 +1202,8 @@
    ],
    "label": null,
    "source": "placeholder",
-   "back": "e"
+   "back": "e",
+   "group": "sectional"
   },
   {
    "id": "coffee",
@@ -1397,7 +1399,8 @@
     ]
    ],
    "label": null,
-   "source": "placeholder"
+   "source": "placeholder",
+   "group": "desk"
   },
   {
    "id": "desk_chair",
@@ -1409,7 +1412,8 @@
     635,
     80
    ],
-   "r": 10
+   "r": 10,
+   "group": "desk"
   },
   {
    "id": "rug_off",

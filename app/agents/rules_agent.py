@@ -8,6 +8,9 @@ def run(model, markup, log, previewer=None):
     fl = floor(model, markup.get('floor', 'f1'))
     num = re.search(r'(\d+(?:\.\d+)?)\s*(?:in\b|inch|"|”)', t) or re.search(r'(\d+)\s*(?:wide)', t)
     ft = re.search(r"(\d+)\s*(?:ft|feet|foot|')", t)
+    if re.search(r'\b(move|shift|slide|center|centre|put|rotate|turn)\b', t) and not re.search(r'\bwall|door|window\b', t):
+        r = _move_furniture(model, fl, R, t, num, ft)
+        if r: return r
     if 'door' in t and not re.search(r'no door|remove|take out', t):
         w = float(num.group(1)) if num else (float(ft.group(1)) * 12 if ft else 30)
         return {'summary': f'Add a {int(w)}" door in the circled wall.', 'ops': [{'op': 'add_door', 'at': c, 'width': w}], 'questions': ['Which way should it swing?']}
@@ -106,3 +109,31 @@ def _wall_line(model, fl, R, th):
             d = min(Pt(px, py).distance(Pt(q)) for g in getattr(hit, 'geoms', [hit]) for q in g.coords) + th / 2
         ends.append((round(px + sgn * ux * d, 1), round(py + sgn * uy * d, 1)))
     return list(ends[0]), list(ends[1]), how + ', running wall to wall'
+
+def _move_furniture(model, fl, R, t, num, ft):
+    """'move this desk to the center of the room', 'move the sofa 12 inches left', 'rotate this chair'."""
+    from shapely.geometry import Point as Pt
+    from engine.model import room_regions
+    from engine.placement import item_geom
+    items = [i for i in fl.get('items', []) if i.get('layer') == 'furniture' and item_geom(i).intersects(R)]
+    if not items: return None
+    named = [i for i in items if i['kind'].replace('_', ' ') in t or i['id'].split('_')[0] in t]
+    it = (named or sorted(items, key=lambda i: -item_geom(i).intersection(R).area))[0]
+    name = it['kind'].replace('_', ' ')
+    rot = 90 if re.search(r'\b(rotate|turn)\b', t) else 0
+    if re.search(r'cent(er|re)', t):
+        regs = room_regions(fl)
+        c = item_geom(it).centroid
+        rid = next((k for k, g in regs.items() if g.buffer(1).contains(c)), None)
+        if rid is None: return None
+        g = regs[rid]; room = next(r for r in fl['rooms'] if r['id'] == rid)
+        to = [round(g.centroid.x, 1), round(g.centroid.y, 1)]
+        return {'summary': f"Move the {name} to the center of the {room['name']}.", 'ops': [{'op': 'move_item', 'item_id': it['id'], 'to': to, **({'rotate': rot} if rot else {})}], 'questions': []}
+    d = float(num.group(1)) if num else (float(ft.group(1)) * 12 if ft else 12)
+    dirs = {'left': (-1, 0), 'west': (-1, 0), 'right': (1, 0), 'east': (1, 0), 'up': (0, 1), 'north': (0, 1), 'down': (0, -1), 'south': (0, -1)}
+    k = next((k for k in dirs if re.search(r'\b' + k + r'\b', t)), None)
+    if k:
+        return {'summary': f'Move the {name} {int(d)}" {k}.', 'ops': [{'op': 'move_item', 'item_id': it['id'], 'by': [dirs[k][0] * d, dirs[k][1] * d], **({'rotate': rot} if rot else {})}], 'questions': []}
+    if rot:
+        return {'summary': f'Rotate the {name} 90 degrees.', 'ops': [{'op': 'move_item', 'item_id': it['id'], 'rotate': 90}], 'questions': []}
+    return None

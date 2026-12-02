@@ -84,14 +84,14 @@ items = [
  R('dining_table', 205.6, 523.3, 240, 594.4, 'table', 'walnut', 'furniture', source='plan (table shown on A2.0)', seats=8),
  # ---- placeholder furniture, placed by rule (checked by engine.placement)
  R('rug_lr', 190, 270, 330, 390, 'rug', 'rug', 'furniture', source='placeholder'),
- R('sofa', 207, 342, 303, 378, 'sofa', 'sofa', 'furniture', source='placeholder', back='n'),
- R('sofa_ret', 303, 300, 339, 378, 'sofa', 'sofa', 'furniture', source='placeholder', back='e'),
+ R('sofa', 207, 342, 303, 378, 'sofa', 'sofa', 'furniture', source='placeholder', back='n', group='sectional'),
+ R('sofa_ret', 303, 300, 339, 378, 'sofa', 'sofa', 'furniture', source='placeholder', back='e', group='sectional'),
  {'id': 'coffee', 'kind': 'round_table', 'layer': 'furniture', 'material': 'walnut', 'source': 'placeholder', 'center': [262, 312], 'r': 18},
  R('chair_lr', 196, 290, 226, 320, 'armchair', 'leather', 'furniture', source='placeholder', back='w'),
  R('tv', 228, 259.3, 283, 262.3, 'tv', 'tv', 'furniture', 'TV over fireplace', source='placeholder', tall=True),
  *[R(f'stool{i}', 280, 520 + i * 22, 292, 532 + i * 22, 'stool', 'oak_cab', 'furniture', source='placeholder') for i in range(4)],
- R('desk', 605, 95, 665, 125, 'desk', 'walnut', 'furniture', source='placeholder'),
- {'id': 'desk_chair', 'kind': 'round_chair', 'layer': 'furniture', 'material': 'leather', 'source': 'placeholder', 'center': [635, 80], 'r': 10},
+ R('desk', 605, 95, 665, 125, 'desk', 'walnut', 'furniture', source='placeholder', group='desk'),
+ {'id': 'desk_chair', 'kind': 'round_chair', 'layer': 'furniture', 'material': 'leather', 'source': 'placeholder', 'center': [635, 80], 'r': 10, 'group': 'desk'},
  R('rug_off', 590, 55, 680, 140, 'rug', 'rug', 'furniture', source='placeholder'),
  R('porch_ch1', 452, 290, 476, 314, 'armchair', 'leather', 'furniture', source='placeholder', back='w'),
  R('porch_ch2', 512, 290, 536, 314, 'armchair', 'leather', 'furniture', source='placeholder', back='e'),
@@ -106,5 +106,5 @@ items = [
 M.update({'linen_white': {'label': 'bedding', 'color': '#f4f1ec'}, 'rug': {'label': 'rug', 'color': '#ebe5d9'}, 'sofa': {'label': 'sofa', 'color': '#e7e1d6'},
           'leather': {'label': 'leather chair', 'color': '#9a6a45'}, 'tv': {'label': 'TV', 'color': '#222'}, 'plant': {'label': 'plant', 'color': '#5d7f4a'},
           'car_dark': {'label': 'car', 'color': '#3b3d40'}, 'car_light': {'label': 'car', 'color': '#e9eaeb'}})
-json.dump({'version': 5, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
+json.dump({'version': 6, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
 print(len(items), 'items')

@@ -15,6 +15,7 @@ OP_SCHEMA = {
   'set_room': {'room_id': 'existing room id, or omit to create', 'name': 'optional', 'at': 'optional [x,y] label point', 'ceiling_in': 'optional inches'},
   'remove_room': {'room_id': 'room id'},
   'note': {'at': '[x,y]', 'text': 'something to confirm with the builder/architect; changes no geometry'},
+  'move_item': {'item_id': 'furniture id', 'to': 'optional [x,y] new center', 'by': 'optional [dx,dy] inches', 'rotate': 'optional 90|180|270'},
 }
 
 def _rewrite_walls(fl, geom):
@@ -65,6 +66,36 @@ def apply_op(model, op):
             if op.get(k) is not None: r[k] = op[k]
     elif kind == 'remove_room':
         fl['rooms'] = [r for r in fl['rooms'] if r['id'] != op['room_id']]
+    elif kind == 'move_item':
+        it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)
+        if it is None: raise ValueError(f"no item {op['item_id']}")
+        if it.get('layer') != 'furniture': raise ValueError('only furniture can be moved; built-ins come from the plan')
+        if 'center' in it: cx, cy = it['center']
+        else:
+            xs = [p[0] for p in it['poly']]; ys = [p[1] for p in it['poly']]; cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        tx, ty = op['to'] if op.get('to') else (cx + op.get('by', [0, 0])[0], cy + op.get('by', [0, 0])[1])
+        rot = int(op.get('rotate', 0)) % 360
+        if it.get('group') and not op.get('_member'):
+            # move the whole set (sectional pieces, desk + chair) together, about the main piece's center
+            dx, dy = tx - cx, ty - cy
+            for o in fl.get('items', []):
+                if o is not it and o.get('group') == it['group']:
+                    if 'center' in o:
+                        ox, oy = o['center'][0] - cx, o['center'][1] - cy
+                        for _ in range(rot // 90): ox, oy = -oy, ox
+                        o['center'] = [round(tx + ox, 1), round(ty + oy, 1)]
+                    else:
+                        def mv2(p):
+                            x, y = p[0] - cx, p[1] - cy
+                            for _ in range(rot // 90): x, y = -y, x
+                            return [round(tx + x, 1), round(ty + y, 1)]
+                        o['poly'] = [mv2(p) for p in o['poly']]
+        def mv(p):
+            x, y = p[0] - cx, p[1] - cy
+            for _ in range(rot // 90): x, y = -y, x
+            return [round(tx + x, 1), round(ty + y, 1)]
+        if 'center' in it: it['center'] = [round(tx, 1), round(ty, 1)]
+        else: it['poly'] = [mv(p) for p in it['poly']]
     elif kind == 'note':
         fl.setdefault('notes', []).append({'at': op['at'], 'text': op['text']})
     else:
