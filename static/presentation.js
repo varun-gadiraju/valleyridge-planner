@@ -13,7 +13,7 @@ function defs(svg, pres) {
   const F = pres.finishes;
   // white oak planks: 7.5" x 74.8", staggered, slight tone variation
   { const c = F.wood.color, p = pat('f-plank', 224.4, 30);
-    const tones = [0, -0.04, 0.05, -0.02];
+    const tones = [0, -0.05, 0.06, -0.025];
     [[0, 0], [0, 7.5], [0, 15], [0, 22.5]].forEach(([x, y], i) => {
       const off = [0, 37, 18, 56][i];
       for (let k = -1; k < 4; k++) { const x0 = off + k * 74.8; el('rect', { x: x0, y, width: 74.8, height: 7.5, fill: tones[(i + k + 4) % 4] < 0 ? shade(c, tones[(i + k + 4) % 4]) : shade(c, tones[(i + k + 4) % 4]), stroke: shade(c, -0.13), 'stroke-width': 0.35 }, p); }
@@ -102,10 +102,10 @@ export function draw(svg, D, opts) {
   for (const x of D.exterior_areas || []) el('path', { d: pathOf(x.poly), fill: finishFill(x.id === 'carport' ? pres.room_finish.carport : pres.room_finish.covered_porch) }, root);
   for (const [rid, polys] of Object.entries(pres.floor_areas || {})) { const f = pres.room_finish[rid]; for (const pl of polys) el('path', { d: pathOf(pl), fill: finishFill(f) }, root); }
   // stairs: treads every ~10 in along the long side
-  for (const s of D.stairs || []) { el('path', { d: pathOf(s), fill: '#d9c6a6', stroke: '#8f7a5c', 'stroke-width': 0.6 }, root);
+  for (const s of D.stairs || []) { el('path', { d: pathOf(s), fill: shade(pres.finishes.wood.color, 0.08), stroke: shade(pres.finishes.wood.color, -0.35), 'stroke-width': 0.6 }, root);
     const [sx0, sy0, sx1, sy1] = bbox(s), horiz = sx1 - sx0 > sy1 - sy0;
-    if (horiz) for (let x = sx0 + 10; x < sx1 - 2; x += 10) el('line', { x1: x, y1: -sy0, x2: x, y2: -sy1, stroke: '#9b8564', 'stroke-width': 0.5 }, root);
-    else for (let y = sy0 + 10; y < sy1 - 2; y += 10) el('line', { x1: sx0, y1: -y, x2: sx1, y2: -y, stroke: '#9b8564', 'stroke-width': 0.5 }, root); }
+    if (horiz) for (let x = sx0 + 10; x < sx1 - 2; x += 10) el('line', { x1: x, y1: -sy0, x2: x, y2: -sy1, stroke: shade(pres.finishes.wood.color, -0.3), 'stroke-width': 0.5 }, root);
+    else for (let y = sy0 + 10; y < sy1 - 2; y += 10) el('line', { x1: sx0, y1: -y, x2: sx1, y2: -y, stroke: shade(pres.finishes.wood.color, -0.3), 'stroke-width': 0.5 }, root); }
   const layers = { rug: el('g', {}, root), builtin: el('g', {}, root), fixture: el('g', {}, root), furniture: el('g', {}, root) };
   for (const it of D.items || []) {
     if (it.layer === 'furniture' && !opts.furniture) continue;
@@ -119,8 +119,8 @@ export function draw(svg, D, opts) {
     el('path', { d: 'M' + [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]].map(P).join('L') + 'Z', fill: '#f4f8fa', stroke: wallStroke, 'stroke-width': 0.6 }, root);
     el('line', { x1: a[0], y1: -a[1], x2: b[0], y2: -b[1], stroke: '#8fb5cc', 'stroke-width': 0.9 }, root); }
   for (const d of D.doors) { const h = d.hinge, c = d.closed, o = d.open, r = Math.hypot(c[0] - h[0], c[1] - h[1]), cross = (c[0] - h[0]) * (o[1] - h[1]) - (c[1] - h[1]) * (o[0] - h[0]);
-    el('line', { x1: h[0], y1: -h[1], x2: o[0], y2: -o[1], stroke: '#3b3a37', 'stroke-width': 1.6 }, root);
-    el('path', { d: `M${P(c)} A${r},${r} 0 0 ${cross > 0 ? 0 : 1} ${P(o)}`, fill: 'none', stroke: '#6e6a63', 'stroke-width': 0.6 }, root); }
+    el('line', { x1: h[0], y1: -h[1], x2: o[0], y2: -o[1], stroke: '#f5efe6', 'stroke-width': 1.8 }, root);
+    el('path', { d: `M${P(c)} A${r},${r} 0 0 ${cross > 0 ? 0 : 1} ${P(o)}`, fill: 'none', stroke: '#efe7da', 'stroke-width': 0.7, 'stroke-dasharray': '3 2' }, root); }
   // labels
   for (const r of D.rooms) { const [x, y] = (pres.label_at || {})[r.id] || r.at; const small = r.area_sqft && r.area_sqft < 70;
     const t = el('text', { x, y: -y, class: 'plabel' + (small ? ' small' : '') }, root); t.textContent = r.name.toUpperCase();

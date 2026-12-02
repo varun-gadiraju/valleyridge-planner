@@ -1,13 +1,12 @@
 {
- "version": 3,
+ "version": 4,
  "source": "Material Specifications (Etch Design Group, 8/12/2026, gadiraju changes)",
  "finishes": {
   "wood": {
-   "label": "White oak, Cielo, wire brushed (FL-01 Opt. B)",
-   "by": "GreenWorld Bellissimo",
+   "label": "Dark white oak, wire brushed (owner selection)",
    "pattern": "plank",
-   "color": "#d8c3a2",
-   "note": "Sheet lists Opt. A (Katmai hickory) and Opt. B; showing B"
+   "color": "#7b5637",
+   "note": "Owner chose dark white oak; the spec sheet still lists FL-01 Opt. A (Katmai hickory) and Opt. B (Cielo white oak). 7.5\" x 74.8\" planks per FL-01."
   },
   "checker": {
    "label": "Leona 12x12 checkerboard, Marfil + Amani Bronze, diagonal",

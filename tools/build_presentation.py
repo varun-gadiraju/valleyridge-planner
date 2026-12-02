@@ -4,7 +4,7 @@ Output: seed/presentation.json, merged into the model as non-structural data (fi
 import json
 SRC = 'Material Specifications (Etch Design Group, 8/12/2026, gadiraju changes)'
 F = {
- 'wood':      {'label': 'White oak, Cielo, wire brushed (FL-01 Opt. B)', 'by': 'GreenWorld Bellissimo', 'pattern': 'plank', 'color': '#d8c3a2', 'note': 'Sheet lists Opt. A (Katmai hickory) and Opt. B; showing B'},
+ 'wood':      {'label': 'Dark white oak, wire brushed (owner selection)', 'pattern': 'plank', 'color': '#7b5637', 'note': 'Owner chose dark white oak; the spec sheet still lists FL-01 Opt. A (Katmai hickory) and Opt. B (Cielo white oak). 7.5" x 74.8" planks per FL-01.'},
  'checker':   {'label': 'Leona 12x12 checkerboard, Marfil + Amani Bronze, diagonal', 'by': 'Edward Martin', 'pattern': 'checker', 'color': '#e9dcc4', 'color2': '#8b6b4c'},
  'powder':    {'label': 'Momenti Mosaic Puzzle Avorio, pearl matte (FT-02)', 'by': 'Marazzi', 'pattern': 'mosaic', 'color': '#ebe5da'},
  'primary':   {'label': 'Dorica greige 24x48, 1/3 running bond (FT-03)', 'by': 'Richards & Sterling', 'pattern': 'bond', 'color': '#cbc2b5'},
@@ -106,5 +106,5 @@ items = [
 M.update({'linen_white': {'label': 'bedding', 'color': '#f4f1ec'}, 'rug': {'label': 'rug', 'color': '#ebe5d9'}, 'sofa': {'label': 'sofa', 'color': '#e7e1d6'},
           'leather': {'label': 'leather chair', 'color': '#9a6a45'}, 'tv': {'label': 'TV', 'color': '#222'}, 'plant': {'label': 'plant', 'color': '#5d7f4a'},
           'car_dark': {'label': 'car', 'color': '#3b3d40'}, 'car_light': {'label': 'car', 'color': '#e9eaeb'}})
-json.dump({'version': 3, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
+json.dump({'version': 4, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
 print(len(items), 'items')
