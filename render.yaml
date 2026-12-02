@@ -4,7 +4,7 @@ services:
   - type: web
     name: valleyridge-planner
     runtime: python
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -57,5 +57,5 @@ services:
 
 databases:
   - name: vrp-db
-    plan: basic-256mb
+    plan: free
     region: oregon
