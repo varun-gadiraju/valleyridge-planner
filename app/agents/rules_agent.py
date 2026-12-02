@@ -3,7 +3,7 @@ import re
 from shapely.geometry import Polygon, Point
 from engine.model import floor
 
-def run(model, markup, log):
+def run(model, markup, log, previewer=None):
     t = markup['text'].lower(); R = Polygon(markup['region']); c = [round(R.centroid.x, 1), round(R.centroid.y, 1)]
     fl = floor(model, markup.get('floor', 'f1'))
     num = re.search(r'(\d+(?:\.\d+)?)\s*(?:in\b|inch|"|”)', t) or re.search(r'(\d+)\s*(?:wide)', t)

@@ -21,8 +21,9 @@ Built for a real custom home (1500 Valleyridge Drive, Austin). First floor today
                                 versions (model, ops, reason)              │ tool calls
                                 markups (region, text, proposal, log)     ▼
                                                                    Render Sandbox (ephemeral)
-                                                                   worker + plan engine + house model
-                                                                   → proposal.json (edit ops)
+                                                                   plan engine + house model:
+                                                                   trial edits + stamped-plan check
+                                                                   → verified proposal
 ```
 
 - **engine/**: the house model, edit ops (`remove_walls`, `add_wall`, `add_door`, `add_window`, `set_room`, …),
@@ -33,6 +34,10 @@ Built for a real custom home (1500 Valleyridge Drive, Austin). First floor today
      [template](https://github.com/render-examples/claude-managed-agents-sandbox)),
   2. `messages`: Claude Messages API tool loop inside the service,
   3. `rules`: a small phrase parser so the flow works with no keys.
+- **Render Sandbox verification** (default when `RENDER_API_KEY` + `RENDER_WORKSPACE_ID` are set): every trial edit
+  the agent previews, and the final check of the proposed change against the stamped plan, run in an ephemeral
+  Render Sandbox that holds only the engine, the model and the stamped-plan lines (`app/sandbox_runner.py`).
+  It works with any agent backend, so Managed Agents is optional. Set `SANDBOX_VERIFY=0` to turn it off.
 - **workflows/**: Render Workflows tasks (`correct_markup`, `verify_latest`); durable, retried, observable.
 - **seed/**: first-floor model extracted from the stamped plan (A2.0) and the CAD-derived 3D model, the stamped
   plan's wall lines for checking, and a crop of A2.0 for the overlay.

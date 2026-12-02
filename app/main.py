@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from engine.model import derived
 from engine.ops import apply_ops
 from engine.verify import check
-from . import store, corrector
+from . import store, corrector, sandbox_runner
 from .context import stamped_lines
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +23,7 @@ class MarkupIn(BaseModel):
 @app.get('/api/status')
 def status():
     v = store.latest()
-    return {'version': v['id'], 'agent_backend': corrector.backend_name(), 'workflows': bool(WORKFLOW and os.environ.get('RENDER_API_KEY'))}
+    return {'version': v['id'], 'agent_backend': corrector.backend_name(), 'workflows': bool(WORKFLOW and os.environ.get('RENDER_API_KEY')), 'sandbox_verify': sandbox_runner.configured()}
 
 @app.get('/api/plan')
 def plan(floor: str = 'f1', version: int | None = None):

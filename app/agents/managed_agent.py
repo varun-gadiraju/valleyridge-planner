@@ -51,7 +51,7 @@ def _consume(stream, log):
             return final
     raise RuntimeError('event stream ended before the session went idle')
 
-def run(model, markup, log, timeout_s=600):
+def run(model, markup, log, previewer=None, timeout_s=600):
     claude = anthropic.Anthropic()
     sb = Render(token=os.environ['RENDER_API_KEY'], owner_id=os.environ['RENDER_WORKSPACE_ID']).sandboxes
     env_id = os.environ['ANTHROPIC_ENVIRONMENT_ID']; agent_id = os.environ['ANTHROPIC_AGENT_ID']

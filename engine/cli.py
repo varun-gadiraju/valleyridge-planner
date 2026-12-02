@@ -37,6 +37,16 @@ def main():
     if cmd == 'context':
         print(json.dumps({'markup': markup, 'model_near_region': summary(model, markup.get('floor', 'f1'), markup['region']),
                           'plan_check_in_region': {k: v for k, v in check(model, lines, markup.get('floor', 'f1'), markup['region']).items() if k in ('missing', 'extra')}}, indent=1, default=str))
+    elif cmd == 'verify':
+        ops = json.load(open(sys.argv[2]))
+        fid = markup.get('floor', 'f1')
+        after = apply_ops(model, ops)
+        region_before = check(model, lines, fid, markup['region']); region_after = check(after, lines, fid, markup['region'])
+        full = check(after, lines, fid)
+        print(json.dumps({'model': after, 'diff': wall_diff(model, after, fid),
+                          'plan_check': {'before': {'missing': len(region_before['missing']), 'extra': len(region_before['extra'])},
+                                         'after': {'missing': len(region_after['missing']), 'extra': len(region_after['extra'])}},
+                          'full_check': {'missing': len(full['missing']), 'extra': len(full['extra'])}}))
     elif cmd == 'schema':
         print(json.dumps(OP_SCHEMA, indent=1))
     elif cmd == 'preview':

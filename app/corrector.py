@@ -8,6 +8,8 @@ from shapely.geometry import Polygon
 from . import store
 from .context import stamped_lines
 from .agents import rules_agent, messages_agent, managed_agent
+from . import sandbox_runner
+import contextlib
 
 def backend_name():
     if os.environ.get('AGENT_BACKEND'): return os.environ['AGENT_BACKEND']
@@ -24,22 +26,43 @@ def propose(markup_id):
     log(f'agent backend: {be}')
     try:
         agent = {'managed': managed_agent, 'messages': messages_agent, 'rules': rules_agent}[be]
-        try:
-            p = agent.run(model, m, log)
-        except Exception as e:
-            if be == 'rules': raise
-            log(f'{be} agent failed ({e}); falling back to the rules agent'); be = 'rules'
-            p = rules_agent.run(model, m, log)
-        after = apply_ops(model, p['ops'])
         fid = m.get('floor', 'f1')
-        before_c = check(model, lines, fid, m['region']); after_c = check(after, lines, fid, m['region'])
-        conflict = len(after_c['missing']) + len(after_c['extra']) > len(before_c['missing']) + len(before_c['extra'])
-        p.update({'backend': be, 'base_version': v['id'], 'diff': wall_diff(model, after, fid),
-                  'plan_check': {'before': {'missing': len(before_c['missing']), 'extra': len(before_c['extra'])},
-                                 'after': {'missing': len(after_c['missing']), 'extra': len(after_c['extra'])}},
-                  'conflicts_with_stamped_plan': conflict})
+        vs = None
+        if sandbox_runner.configured():
+            try:
+                vs = sandbox_runner.VerifySandbox(model, m, lines, log).__enter__()
+            except Exception as e:
+                log(f'Render Sandbox unavailable ({e}); verifying inside the service'); vs = None
+        try:
+            previewer = vs.preview if vs else None
+            try:
+                p = agent.run(model, m, log, previewer=previewer)
+            except Exception as e:
+                if be == 'rules': raise
+                log(f'{be} agent failed ({e}); falling back to the rules agent'); be = 'rules'
+                p = rules_agent.run(model, m, log)
+            r = None
+            if vs:
+                log('verifying the proposed change in the Render Sandbox')
+                try:
+                    r = vs.verify(p['ops'])
+                    diff, pc, verified_in = r['diff'], r['plan_check'], f'Render Sandbox {vs.id}'
+                except Exception as e:
+                    log(f'sandbox verification failed ({e}); verifying inside the service')
+            if r is None:
+                after = apply_ops(model, p['ops'])
+                before_c = check(model, lines, fid, m['region']); after_c = check(after, lines, fid, m['region'])
+                diff = wall_diff(model, after, fid)
+                pc = {'before': {'missing': len(before_c['missing']), 'extra': len(before_c['extra'])},
+                      'after': {'missing': len(after_c['missing']), 'extra': len(after_c['extra'])}}
+                verified_in = 'web service'
+        finally:
+            if vs: vs.__exit__(None, None, None)
+        conflict = pc['after']['missing'] + pc['after']['extra'] > pc['before']['missing'] + pc['before']['extra']
+        p.update({'backend': be, 'base_version': v['id'], 'diff': diff, 'plan_check': pc,
+                  'conflicts_with_stamped_plan': conflict, 'verified_in': verified_in})
         store.update_markup(markup_id, status='proposed', proposal=p)
-        log('proposal ready' + (' (differs from the stamped plan; needs your OK)' if conflict else ''))
+        log('proposal ready, verified in ' + verified_in + (' (differs from the stamped plan; needs your OK)' if conflict else ''))
         return p
     except Exception as e:
         log('failed: ' + ''.join(traceback.format_exception_only(type(e), e)).strip())

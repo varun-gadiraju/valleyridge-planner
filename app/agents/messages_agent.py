@@ -14,7 +14,7 @@ TOOLS = [
    'input_schema': {'type': 'object', 'properties': {'summary': {'type': 'string'}, 'ops': OPS_JSON, 'questions': {'type': 'array', 'items': {'type': 'string'}}}, 'required': ['summary', 'ops']}},
 ]
 
-def run(model, markup, log):
+def run(model, markup, log, previewer=None):
     client = anthropic.Anthropic()
     lines = stamped_lines()
     ctx = json.dumps(agent_context(model, markup, lines), default=str)
@@ -39,7 +39,10 @@ def run(model, markup, log):
             if u.name == 'submit_proposal':
                 log('agent submitted a proposal')
                 return {'summary': u.input.get('summary', ''), 'ops': u.input.get('ops', []), 'questions': u.input.get('questions', [])}
-            r = preview(model, markup, lines, u.input.get('ops', []))
+            try:
+                r = previewer(u.input.get('ops', [])) if previewer else preview(model, markup, lines, u.input.get('ops', []))
+            except Exception as e:
+                r = {'error': str(e)}
             log(f'preview: {json.dumps(r)[:300]}')
             results.append({'type': 'tool_result', 'tool_use_id': u.id, 'content': json.dumps(r)})
         messages.append({'role': 'user', 'content': results})
