@@ -95,8 +95,9 @@ export function draw(svg, D, opts) {
   const pres = D.presentation; svg.innerHTML = '';
   if (!pres) { el('text', { x: 0, y: 0 }, svg).textContent = 'No finishes loaded'; return; }
   defs(svg, pres);
-  const root = el('g', {}, svg), M = pres.materials;
-  // floors: wood everywhere inside first, then each room's finish
+  const top = el('g', {}, svg), M = pres.materials;
+  // floors sit in their own layer, softened so they read as background (true color shows in each room's panel)
+  const root = el('g', { opacity: opts.floorOpacity ?? 0.55 }, top);
   for (const r of D.outline) el('path', { d: pathOf(r), fill: finishFill('wood') }, root);
   for (const r of D.deck || []) el('path', { d: pathOf(r), fill: finishFill(pres.room_finish.back_deck) }, root);
   for (const x of D.exterior_areas || []) el('path', { d: pathOf(x.poly), fill: finishFill(x.id === 'carport' ? pres.room_finish.carport : pres.room_finish.covered_porch) }, root);
@@ -106,7 +107,8 @@ export function draw(svg, D, opts) {
     const [sx0, sy0, sx1, sy1] = bbox(s), horiz = sx1 - sx0 > sy1 - sy0;
     if (horiz) for (let x = sx0 + 10; x < sx1 - 2; x += 10) el('line', { x1: x, y1: -sy0, x2: x, y2: -sy1, stroke: shade(pres.finishes.wood.color, -0.3), 'stroke-width': 0.5 }, root);
     else for (let y = sy0 + 10; y < sy1 - 2; y += 10) el('line', { x1: sx0, y1: -y, x2: sx1, y2: -y, stroke: shade(pres.finishes.wood.color, -0.3), 'stroke-width': 0.5 }, root); }
-  const layers = { rug: el('g', {}, root), builtin: el('g', {}, root), fixture: el('g', {}, root), furniture: el('g', {}, root) };
+  const layersParent = top;
+  const layers = { rug: el('g', {}, layersParent), builtin: el('g', {}, layersParent), fixture: el('g', {}, layersParent), furniture: el('g', {}, layersParent) };
   for (const it of D.items || []) {
     if (it.layer === 'furniture' && !opts.furniture) continue;
     if (it.kind === 'car' && !opts.cars) continue;
@@ -114,17 +116,17 @@ export function draw(svg, D, opts) {
   }
   // walls on top
   const wallFill = opts.darkWalls ? '#2d2c2a' : '#ffffff', wallStroke = opts.darkWalls ? '#1a1a19' : '#2d2c2a';
-  for (const w of D.walls) el('path', { d: pathOf(w.ring, w.holes), fill: wallFill, stroke: wallStroke, 'stroke-width': opts.darkWalls ? 0.6 : 1.3, 'vector-effect': 'non-scaling-stroke' }, root);
+  for (const w of D.walls) el('path', { d: pathOf(w.ring, w.holes), fill: wallFill, stroke: wallStroke, 'stroke-width': opts.darkWalls ? 0.6 : 1.3, 'vector-effect': 'non-scaling-stroke' }, top);
   for (const w of D.windows) { const [a, b] = [w.a, w.b], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, n = [-dy / L * 2.4, dx / L * 2.4];
-    el('path', { d: 'M' + [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]].map(P).join('L') + 'Z', fill: '#f4f8fa', stroke: wallStroke, 'stroke-width': 0.6 }, root);
-    el('line', { x1: a[0], y1: -a[1], x2: b[0], y2: -b[1], stroke: '#8fb5cc', 'stroke-width': 0.9 }, root); }
+    el('path', { d: 'M' + [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]].map(P).join('L') + 'Z', fill: '#f4f8fa', stroke: wallStroke, 'stroke-width': 0.6 }, top);
+    el('line', { x1: a[0], y1: -a[1], x2: b[0], y2: -b[1], stroke: '#8fb5cc', 'stroke-width': 0.9 }, top); }
   for (const d of D.doors) { const h = d.hinge, c = d.closed, o = d.open, r = Math.hypot(c[0] - h[0], c[1] - h[1]), cross = (c[0] - h[0]) * (o[1] - h[1]) - (c[1] - h[1]) * (o[0] - h[0]);
-    el('line', { x1: h[0], y1: -h[1], x2: o[0], y2: -o[1], stroke: '#f5efe6', 'stroke-width': 1.8 }, root);
-    el('path', { d: `M${P(c)} A${r},${r} 0 0 ${cross > 0 ? 0 : 1} ${P(o)}`, fill: 'none', stroke: '#efe7da', 'stroke-width': 0.7, 'stroke-dasharray': '3 2' }, root); }
+    el('line', { x1: h[0], y1: -h[1], x2: o[0], y2: -o[1], stroke: '#3b3a37', 'stroke-width': 1.6 }, top);
+    el('path', { d: `M${P(c)} A${r},${r} 0 0 ${cross > 0 ? 0 : 1} ${P(o)}`, fill: 'none', stroke: '#6e6a63', 'stroke-width': 0.6 }, top); }
   // labels
   for (const r of D.rooms) { const [x, y] = (pres.label_at || {})[r.id] || r.at; const small = r.area_sqft && r.area_sqft < 70;
-    const t = el('text', { x, y: -y, class: 'plabel' + (small ? ' small' : '') }, root); t.textContent = r.name.toUpperCase();
-    if (r.kind === 'interior' && r.ceiling_in && !small) { const s = el('text', { x, y: -y + 11, class: 'plabel sub' }, root); s.textContent = `${fmtFt(r.ceiling_in)} CLG`; } }
+    const t = el('text', { x, y: -y, class: 'plabel' + (small ? ' small' : '') }, top); t.textContent = r.name.toUpperCase();
+    if (r.kind === 'interior' && r.ceiling_in && !small) { const s = el('text', { x, y: -y + 11, class: 'plabel sub' }, top); s.textContent = `${fmtFt(r.ceiling_in)} CLG`; } }
   // tap targets
   for (const r of D.rooms) for (const g of r.regions) { const p = el('path', { d: pathOf(g.ring, g.holes), fill: 'transparent', 'data-room': r.id, class: 'ptap' }, svg); p.addEventListener('click', () => opts.onRoom(r.id)); }
 }

@@ -18,7 +18,7 @@ let showCheck = false;
 let pendingMarkup = null; // {region, id, proposal}
 let tab = 'plan';
 let presMod = null;
-const popts = { furniture: true, cars: true, darkWalls: true };
+const popts = { furniture: true, cars: true, darkWalls: true, floorOpacity: 0.55 };
 
 // ---------- drawing helpers (plan y is up; svg y is down) ----------
 const P = (p) => `${p[0]},${-p[1]}`;
@@ -244,6 +244,7 @@ function selectTab(t) {
 $('#tabPlan').onclick = () => selectTab('plan');
 $('#tabPres').onclick = async () => { if (!presMod) presMod = await import('./presentation.js'); closeSheet(); selectTab('pres'); };
 for (const [id, k] of [['#oFurn', 'furniture'], ['#oCars', 'cars'], ['#oDark', 'darkWalls']]) $(id).onchange = (e) => { popts[k] = e.target.checked; draw(); };
+$('#oFloor').oninput = (e) => { popts.floorOpacity = +e.target.value / 100; draw(); };
 $('#layoutBtn').onclick = async () => { const r = await api('/api/layout-check');
   sheet(`<h2>Layout check</h2><p class="sub">Furniture is checked by fixed rules: no piece overlaps a wall, blocks a door's swing, or sits outside the house; tall pieces (like the TV) can't stand in front of a window. Built-ins come from the stamped plan.</p>
     ${r.ok ? `<div class="q">All clear: ${r.checked} pieces checked.</div>` : `<ul class="list">${r.violations.map((v) => `<li><b>${esc(v.item)}</b> ${esc(v.rule)}</li>`).join('')}</ul>`}
