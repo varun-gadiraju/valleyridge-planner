@@ -235,4 +235,23 @@ def seed_file(name: str):
     if name not in ('stamped_f1.png', 'stamped_f2.png'): raise HTTPException(404)
     return FileResponse(os.path.join(ROOT, 'seed', name))
 
+# Every deploy gets a new asset version, and browsers must re-check the page and scripts, so a phone that cached the
+# last build never runs an old app.js against the new page (that left new buttons with no handlers).
+import hashlib
+from fastapi.responses import HTMLResponse
+_STATIC = os.path.join(ROOT, 'static')
+ASSET_V = os.environ.get('RENDER_GIT_COMMIT', '')[:10] or hashlib.sha1(b''.join(open(os.path.join(_STATIC, f), 'rb').read() for f in sorted(os.listdir(_STATIC)) if f.endswith(('.js', '.css', '.html')))).hexdigest()[:10]
+
+@app.get('/', include_in_schema=False)
+@app.get('/index.html', include_in_schema=False)
+def index():
+    html = open(os.path.join(_STATIC, 'index.html')).read().replace('__V__', ASSET_V)
+    return HTMLResponse(html, headers={'Cache-Control': 'no-cache'})
+
+@app.middleware('http')
+async def _no_stale_assets(request, call_next):
+    r = await call_next(request)
+    if request.url.path.endswith(('.js', '.css')) and not request.url.path.startswith('/vendor/'): r.headers['Cache-Control'] = 'no-cache'
+    return r
+
 app.mount('/', StaticFiles(directory=os.path.join(ROOT, 'static'), html=True), name='static')

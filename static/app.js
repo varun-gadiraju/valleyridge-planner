@@ -18,6 +18,7 @@ let showCheck = false;
 let pendingMarkup = null; // {region, id, proposal}
 let tab = 'plan';
 let FLOOR = 'f1';
+const V = new URL(import.meta.url).search; // same build version as app.js, so phones never mix old and new files
 let presMod = null;
 const popts = { furniture: true, cars: true, darkWalls: true, floorOpacity: 0.55 };
 
@@ -277,7 +278,7 @@ function selectTab(t) {
   if (t !== '3d') { setMode(mode); draw(); }
 }
 $('#tabPlan').onclick = () => selectTab('plan');
-$('#tabPres').onclick = async () => { if (!presMod) presMod = await import('./presentation.js'); closeSheet(); selectTab('pres'); };
+$('#tabPres').onclick = async () => { if (!presMod) presMod = await import('./presentation.js' + V); closeSheet(); selectTab('pres'); };
 for (const [id, k] of [['#oFurn', 'furniture'], ['#oCars', 'cars'], ['#oDark', 'darkWalls']]) $(id).onchange = (e) => { popts[k] = e.target.checked; draw(); };
 $('#oFloor').oninput = (e) => { popts.floorOpacity = +e.target.value / 100; draw(); };
 $('#oCut').onchange = () => show3d();
@@ -298,7 +299,7 @@ $('#layoutBtn').onclick = async () => { const r = await api('/api/layout-check?f
     <div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button></div>`); $('#cl').onclick = closeSheet; };
 $('#tabThree').onclick = async () => {
   selectTab('3d'); $('#legend').hidden = true; $('#hint').textContent = 'Drag to orbit · scroll or pinch to zoom'; closeSheet();
-  if (!three) three = await import('./three-view.js');
+  if (!three) three = await import('./three-view.js' + V);
   show3d();
 };
 
