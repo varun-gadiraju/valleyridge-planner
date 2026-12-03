@@ -24,6 +24,11 @@ function defs(svg, pres) {
   { const f = F.powder, p = pat('f-mosaic', 4, 4); el('rect', { width: 4, height: 4, fill: shade(f.color, -0.12) }, p); el('rect', { x: 0.25, y: 0.25, width: 3.5, height: 3.5, rx: 0.8, fill: f.color }, p); }
   { const f = F.primary, p = pat('f-bond', 48, 72); el('rect', { width: 48, height: 72, fill: f.color }, p);
     [0, 16, 32].forEach((o, i) => { el('line', { x1: 0, y1: i * 24, x2: 48, y2: i * 24, stroke: shade(f.color, -0.16), 'stroke-width': 0.4 }, p); for (const x of [o, o + 48]) el('line', { x1: x % 48, y1: i * 24, x2: x % 48, y2: i * 24 + 24, stroke: shade(f.color, -0.16), 'stroke-width': 0.4 }, p); }); }
+  if (F.bath4) { const f = F.bath4, p = pat('f-herringbone', 18, 18); el('rect', { width: 18, height: 18, fill: f.color }, p);
+    for (let k = -2; k < 4; k++) { el('path', { d: `M${k * 9} 0 l9 9 M${k * 9 + 9} 18 l9 -9`, stroke: shade(f.color, -0.18), 'stroke-width': 0.35, fill: 'none' }, p); el('path', { d: `M${k * 9 + 4.5} 4.5 l4.5 -4.5 M${k * 9 + 4.5} 13.5 l4.5 4.5`, stroke: shade(f.color, -0.12), 'stroke-width': 0.3, fill: 'none' }, p); } }
+  if (F.bath3) { const f = F.bath3, p = pat('f-bond3', 48, 72); el('rect', { width: 48, height: 72, fill: f.color }, p);
+    [0, 16, 32].forEach((o, i) => { el('line', { x1: 0, y1: i * 24, x2: 48, y2: i * 24, stroke: shade(f.color, -0.12), 'stroke-width': 0.4 }, p); el('line', { x1: o, y1: i * 24, x2: o, y2: i * 24 + 24, stroke: shade(f.color, -0.12), 'stroke-width': 0.4 }, p); }); }
+  if (F.bath5) { const f = F.bath5, p = pat('f-mosaic5', 3, 3); el('rect', { width: 3, height: 3, fill: shade(f.color, -0.08) }, p); el('rect', { x: 0.2, y: 0.2, width: 2.6, height: 2.6, fill: f.color }, p); el('path', { d: 'M0 1.5 L3 2.2', stroke: '#c9c7c2', 'stroke-width': 0.15 }, p); }
   { const f = F.penny, p = pat('f-penny', 1.6, 1.4); el('rect', { width: 1.6, height: 1.4, fill: shade(f.color, -0.15) }, p); el('circle', { cx: 0.8, cy: 0.7, r: 0.6, fill: f.color }, p); }
   { const f = F.concrete, p = pat('f-concrete', 120, 120); el('rect', { width: 120, height: 120, fill: f.color }, p); el('path', { d: 'M0 0H120M0 0V120', stroke: shade(f.color, -0.14), 'stroke-width': 0.6 }, p);
     for (let i = 0; i < 40; i++) el('circle', { cx: (i * 37) % 120, cy: (i * 53) % 120, r: 0.6, fill: shade(f.color, -0.07) }, p); }
@@ -36,7 +41,7 @@ function defs(svg, pres) {
   el('feDropShadow', { dx: 0.6, dy: 0.9, stdDeviation: 0.9, 'flood-color': '#000', 'flood-opacity': 0.22 }, sh);
 }
 
-const finishFill = (key) => ({ wood: 'url(#f-plank)', checker: 'url(#f-checker)', powder: 'url(#f-mosaic)', primary: 'url(#f-bond)', penny: 'url(#f-penny)', concrete: 'url(#f-concrete)', epoxy: 'url(#f-epoxy)' }[key] || '#eee');
+const finishFill = (key) => ({ bath3: 'url(#f-bond3)', bath4: 'url(#f-herringbone)', bath5: 'url(#f-mosaic5)', patio: 'url(#f-concrete)', wood: 'url(#f-plank)', checker: 'url(#f-checker)', powder: 'url(#f-mosaic)', primary: 'url(#f-bond)', penny: 'url(#f-penny)', concrete: 'url(#f-concrete)', epoxy: 'url(#f-epoxy)' }[key] || '#eee');
 
 function item(g, it, M) {
   const mat = M[it.material] || { color: '#ccc' }, c = mat.color, k = it.kind;
@@ -101,7 +106,9 @@ export function draw(svg, D, opts) {
   for (const r of D.outline) el('path', { d: pathOf(r), fill: finishFill('wood') }, root);
   for (const r of D.deck || []) el('path', { d: pathOf(r), fill: finishFill(pres.room_finish.back_deck) }, root);
   for (const x of D.exterior_areas || []) el('path', { d: pathOf(x.poly), fill: finishFill(x.id === 'carport' ? pres.room_finish.carport : pres.room_finish.covered_porch) }, root);
-  for (const [rid, polys] of Object.entries(pres.floor_areas || {})) { const f = pres.room_finish[rid]; for (const pl of polys) el('path', { d: pathOf(pl), fill: finishFill(f) }, root); }
+  const here = new Set(D.rooms.map((r) => r.id));
+  for (const [rid, polys] of Object.entries(pres.floor_areas || {})) { if (!here.has(rid)) continue; const f = pres.room_finish[rid]; for (const pl of polys) el('path', { d: pathOf(pl), fill: finishFill(f) }, root); }
+  for (const r of D.rooms) { const f = pres.room_finish[r.id]; if (!f || f === 'wood' || (pres.floor_areas || {})[r.id] || ['carport', 'covered_porch', 'back_deck'].includes(r.id)) continue; for (const g of r.regions) el('path', { d: pathOf(g.ring, g.holes), fill: finishFill(f) }, root); }
   // stairs: treads every ~10 in along the long side
   for (const s of D.stairs || []) { el('path', { d: pathOf(s), fill: shade(pres.finishes.wood.color, 0.08), stroke: shade(pres.finishes.wood.color, -0.35), 'stroke-width': 0.6 }, root);
     const [sx0, sy0, sx1, sy1] = bbox(s), horiz = sx1 - sx0 > sy1 - sy0;

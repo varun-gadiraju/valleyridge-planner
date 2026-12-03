@@ -68,7 +68,7 @@ def propose(markup_id, given=None, given_backend=None):
                 except Exception as e:
                     log(f'sandbox verification failed ({e}); verifying inside the service')
             if r is None:
-                after = apply_ops(model, p['ops'])
+                after = apply_ops(model, p['ops'], m.get('floor', 'f1'))
                 before_c = check(model, lines, fid, m['region']); after_c = check(after, lines, fid, m['region'])
                 diff = wall_diff(model, after, fid)
                 pc = {'before': {'missing': len(before_c['missing']), 'extra': len(before_c['extra'])},
@@ -79,7 +79,7 @@ def propose(markup_id, given=None, given_backend=None):
             if vs: vs.__exit__(None, None, None)
         if any(o['op'] in ('move_item', 'replace_item') for o in p['ops']):
             from engine import placement
-            lc = placement.check(apply_ops(model, p['ops']), fid)
+            lc = placement.check(apply_ops(model, p['ops'], m.get('floor', 'f1')), fid)
             moved = {o['item_id'] for o in p['ops'] if o['op'] in ('move_item', 'replace_item')}
             bad = [v for v in lc['violations'] if v['item'] in moved]
             log('layout check: ' + ('passed' if not bad else 'FAILED: ' + '; '.join(f"{v['item']} {v['rule']}" for v in bad)))
@@ -105,7 +105,7 @@ def accept(markup_id, author='owner'):
     v = store.latest(); model = v['model']
     if p['base_version'] != v['id']:
         model = v['model']  # ops are coordinate based, so they still apply to a newer version
-    new = apply_ops(model, p['ops'])
+    new = apply_ops(model, p['ops'], m.get('floor', 'f1'))
     g = check_scope(model, new, p['ops'], m['region'], m.get('floor', 'f1'))
     if not g['ok']:
         store.append_log(markup_id, 'accept blocked by structure guard: ' + '; '.join(g['violations']))

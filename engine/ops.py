@@ -152,10 +152,10 @@ def apply_op(model, op):
         raise ValueError(f'unknown op {kind}')
     return model
 
-def apply_ops(model, ops):
+def apply_ops(model, ops, default_floor='f1'):
     m = copy.deepcopy(model)
     for op in ops:
-        apply_op(m, op)
+        apply_op(m, op if 'floor' in op else {**op, 'floor': default_floor})
     return m
 
 def wall_diff(before, after, fid='f1'):

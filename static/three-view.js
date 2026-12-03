@@ -15,7 +15,9 @@ function extrude(ring, holes, z0, z1, mat) {
   const m = new THREE.Mesh(g, mat); m.position.z = z0 * S; return m;
 }
 
-export function show(el, plan, opts = {}) {
+export function show(el, plans, opts = {}) {
+  if (!Array.isArray(plans)) plans = [{ plan: plans, z: 0 }];
+  const plan = plans[0].plan;
   host = el;
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -29,8 +31,23 @@ export function show(el, plan, opts = {}) {
     addEventListener('resize', resize);
     (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
   }
-  if (group) scene.remove(group);
-  group = new THREE.Group(); scene.add(group);
+  if (root) scene.remove(root);
+  root = new THREE.Group(); scene.add(root);
+  for (const { plan: pl, z } of plans) {
+    group = new THREE.Group(); group.position.z = z * S; root.add(group);
+    buildFloor(pl, opts, z > 0);
+  }
+  const all = plans.map((p) => p.plan.bounds);
+  const bx = [Math.min(...all.map((b) => b[0])), Math.min(...all.map((b) => b[1])), Math.max(...all.map((b) => b[2])), Math.max(...all.map((b) => b[3]))];
+  frame(bx, Math.max(...plans.map((p) => p.z)));
+  resize();
+}
+let root = null;
+function frame(b, topZ) {
+  const [x0, y0, x1, y1] = b; const cx = (x0 + x1) / 2 * S, cy = (y0 + y1) / 2 * S, span = Math.max(x1 - x0, y1 - y0) * S;
+  controls.target.set(cx, cy, 1.2 + topZ * S); camera.position.set(cx - span * 0.55, cy - span * 0.9, span * 0.85 + topZ * S);
+}
+function buildFloor(plan, opts, upper) {
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   const floorMat = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 1 });
   const extMat = new THREE.MeshStandardMaterial({ color: 0xd6d3cb, roughness: 1 });
@@ -51,9 +68,7 @@ export function show(el, plan, opts = {}) {
     const ring = [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]];
     if (!opts.cutaway) group.add(extrude(ring, [], 24, 96, glassMat));
   }
-  const [x0, y0, x1, y1] = plan.bounds; const cx = (x0 + x1) / 2 * S, cy = (y0 + y1) / 2 * S, span = Math.max(x1 - x0, y1 - y0) * S;
-  controls.target.set(cx, cy, 1.2); camera.position.set(cx - span * 0.55, cy - span * 0.9, span * 0.85);
-  resize();
+  if (upper) for (const r of plan.outline) group.add(extrude(r, [], -18, -0.2, new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 1 })));
 }
 function resize() { if (!renderer || !host) return; const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); }
 
@@ -93,7 +108,9 @@ function addFinishesAndItems(plan, pres) {
   for (const r of plan.outline) group.add(flat(r, 0, finishMaterial(F.wood)));
   for (const r of plan.deck || []) group.add(flat(r, -0.5, finishMaterial(F[RF.back_deck])));
   for (const x of plan.exterior_areas || []) group.add(flat(x.poly, 0.05, finishMaterial(F[x.id === 'carport' ? RF.carport : RF.covered_porch])));
-  for (const [rid, polys] of Object.entries(pres.floor_areas || {})) for (const pl of polys) group.add(flat(pl, 0.1, finishMaterial(F[RF[rid]])));
+  const here = new Set(plan.rooms.map((r) => r.id));
+  for (const [rid, polys] of Object.entries(pres.floor_areas || {})) if (here.has(rid)) for (const pl of polys) group.add(flat(pl, 0.1, finishMaterial(F[RF[rid]])));
+  for (const r of plan.rooms) if (RF[r.id] && RF[r.id] !== 'wood' && !(pres.floor_areas || {})[r.id] && !['carport', 'covered_porch', 'back_deck'].includes(r.id)) for (const g of r.regions) group.add(flat(g.ring, 0.08, finishMaterial(F[RF[r.id]])));
   for (const it of plan.items || []) {
     const color = it.product?.color || (M[it.material] || {}).color || '#cccccc';
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.75 });

@@ -58,6 +58,28 @@ def _migrate_presentation():
     store.add_version(m, v['id'], 'system', 'Finishes from the Material Specifications sheet, built-ins from the stamped plan, placeholder furniture', [{'op': 'set_presentation'}], None)
 _migrate_presentation()
 
+def _migrate_second_floor():
+    """Adds the second floor (walls, doors, windows, stairs and rooms from the model + stamped A2.1; finishes from the
+    spec sheet; fixtures traced from A2.1; placeholder furniture) as one new version. Also merges any new finish data."""
+    import copy
+    from engine.guard import fingerprint
+    v = store.latest(); m = copy.deepcopy(v['model'])
+    pres = json.load(open(os.path.join(ROOT, 'seed', 'presentation.json')))
+    changed = []
+    P = m.setdefault('presentation', {})
+    for k in ('finishes', 'materials', 'room_finish', 'room_specs', 'floor_areas', 'label_at'):
+        cur = P.setdefault(k, {}); new = {kk: vv for kk, vv in pres.get(k, {}).items() if kk not in cur}
+        if new: cur.update(new); changed.append(k)
+    if not any(f['id'] == 'f2' for f in m['floors']):
+        f2 = json.load(open(os.path.join(ROOT, 'seed', 'floor_f2.json')))
+        f2['items'] = pres.get('items_f2', [])
+        m['floors'].append(f2); changed.append('second floor')
+    if not changed: return
+    before = fingerprint(v['model'], 'f1')
+    assert fingerprint(m, 'f1') == before, 'adding the second floor must not change the first floor'
+    store.add_version(m, v['id'], 'system', 'Second floor added from the model + stamped A2.1, with finishes from the spec sheet and placeholder furniture' if 'second floor' in changed else 'Finish data updated from the spec sheet', [{'op': 'add_floor' if 'second floor' in changed else 'set_presentation'}], None)
+_migrate_second_floor()
+
 def _apply_owner_changes():
     """Corrections the owner gave directly (not through the markup flow). Each runs through the same engine, structure
     guard and stamped-plan check, is recorded as an approved deviation when it differs from the plan, and gets its own
@@ -106,6 +128,10 @@ def plan(floor: str = 'f1', version: int | None = None):
 def plan_check(floor: str = 'f1'):
     v = store.latest(); r = check(v['model'], stamped_lines(), floor)
     return {'version': v['id'], **r}
+
+@app.get('/api/floors')
+def floors():
+    return [{'id': f['id'], 'name': f['name'], 'elevation_in': f.get('elevation_in', 0)} for f in store.latest()['model']['floors']]
 
 @app.get('/api/layout-check')
 def layout_check(floor: str = 'f1'):
@@ -156,7 +182,8 @@ def replace_item(item_id: str, r: ReplaceIn):
     from engine.placement import item_geom
     from engine.geom import ring_of
     m = store.latest()['model']
-    it = next((i for i in m['floors'][0].get('items', []) if i['id'] == item_id), None)
+    fl_ = next((f for f in m['floors'] if any(i['id'] == item_id for i in f.get('items', []))), m['floors'][0])
+    it = next((i for i in fl_.get('items', []) if i['id'] == item_id), None)
     if not it or it.get('layer') != 'furniture': raise HTTPException(404, 'No furniture with that id')
     info = read_product(r.url)
     for k in ('width_in', 'depth_in', 'height_in'):
@@ -164,10 +191,10 @@ def replace_item(item_id: str, r: ReplaceIn):
     if not info.get('width_in') or not info.get('depth_in'):
         return JSONResponse({'need_dimensions': True, 'product': info,
                              'message': info.get('error') or "Couldn't find the size on that page. Enter width and depth (inches)."}, status_code=422)
-    op = {'op': 'replace_item', 'item_id': item_id, 'whole_group': r.whole_group, **{k: info.get(k) for k in ('name', 'url', 'image', 'price', 'width_in', 'depth_in', 'height_in') if info.get(k)}}
+    op = {'op': 'replace_item', 'floor': fl_['id'], 'item_id': item_id, 'whole_group': r.whole_group, **{k: info.get(k) for k in ('name', 'url', 'image', 'price', 'width_in', 'depth_in', 'height_in') if info.get(k)}}
     region = ring_of(item_geom(it).buffer(max(info['width_in'], info['depth_in'])))
     name = info.get('name') or 'the linked product'
-    mid = store.create_markup('f1', region, f"Replace {it['kind'].replace('_', ' ')} with {name}", 'owner')
+    mid = store.create_markup(fl_['id'], region, f"Replace {it['kind'].replace('_', ' ')} with {name}", 'owner')
     def run():
         try: corrector.propose(mid, given={'summary': f"Replace the {it['kind'].replace('_', ' ')} with {name} ({info['width_in']:g}\" W x {info['depth_in']:g}\" D), same spot and facing.", 'ops': [op], 'questions': []}, given_backend='product link (code)')
         except Exception: pass
@@ -184,7 +211,7 @@ def get_markup(mid: str):
 def preview(mid: str):
     m = store.get_markup(mid)
     if not m or not m['proposal']: raise HTTPException(404)
-    after = apply_ops(store.latest()['model'], m['proposal']['ops'])
+    after = apply_ops(store.latest()['model'], m['proposal']['ops'], m['floor'])
     return derived(after, m['floor'])
 
 @app.post('/api/markups/{mid}/accept')
@@ -203,7 +230,7 @@ def reject(mid: str):
 
 @app.get('/seed/{name}')
 def seed_file(name: str):
-    if name not in ('stamped_f1.png',): raise HTTPException(404)
+    if name not in ('stamped_f1.png', 'stamped_f2.png'): raise HTTPException(404)
     return FileResponse(os.path.join(ROOT, 'seed', name))
 
 app.mount('/', StaticFiles(directory=os.path.join(ROOT, 'static'), html=True), name='static')

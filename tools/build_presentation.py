@@ -11,6 +11,10 @@ F = {
  'penny':     {'label': 'Fortune penny rounds (FT-04, shower floor)', 'by': 'Daltile', 'pattern': 'penny', 'color': '#d9d3c9'},
  'concrete':  {'label': 'Concrete (owner)', 'pattern': 'concrete', 'color': '#d3d1cc'},
  'epoxy':     {'label': 'Epoxy floor (owner)', 'pattern': 'epoxy', 'color': '#c9cbcd'},
+ 'bath3':     {'label': 'Cemento Rasato Bianco 24x48, 1/3 running bond (FT-01)', 'by': 'Arizona Tile', 'pattern': 'bond', 'color': '#e7e4de'},
+ 'bath4':     {'label': 'Indoterra Natural 2x9 herringbone (FT-06)', 'by': 'Daltile', 'pattern': 'herringbone', 'color': '#cbbca3'},
+ 'bath5':     {'label': 'Perfit Mosaix Namaste & Thassos marble (FT-07)', 'by': 'Daltile', 'pattern': 'mosaic', 'color': '#efeeeb'},
+ 'patio':     {'label': 'Concrete (not in spec sheet; assumed like the porch)', 'pattern': 'concrete', 'color': '#d3d1cc', 'standin': True},
 }
 M = {  # counters, cabinets, accents
  'quartzite': {'label': 'Taj Mahal quartzite, mitered waterfall (kitchen, changed)', 'color': '#f1ebe1', 'vein': '#c9b48e'},
@@ -22,18 +26,30 @@ M = {  # counters, cabinets, accents
  'cream':     {'label': 'Portola Roman Clay, Jacket (cream plaster)', 'color': '#ece3d2'},
  'appliance': {'label': 'Appliance', 'color': '#c9cbcc'},
  'porcelain': {'label': 'Fixture', 'color': '#fbfbfa'},
+ 'venus':     {'label': 'Pentalquartz Venus, polished (CT-01)', 'color': '#f4f3f0'},
+ 'tidal':     {'label': 'Tidal Wood MW 415 vanity', 'color': '#6f5e4a'},
+ 'shiitake':  {'label': 'Shiitake SW 9173 vanity', 'color': '#8a7764'},
+ 'beige':     {'label': 'Balanced Beige SW 7307 vanity (changed)', 'color': '#bfb09b'},
+ 'hvac':      {'label': 'HVAC equipment', 'color': '#b9bcbf'},
  'black_tile':{'label': 'Kenridge Ribbon black fluted (shower walls, changed)', 'color': '#2b2a28'},
 }
 ROOMS = {'living_room': 'wood', 'dining_room': 'wood', 'kitchen': 'wood', 'bar': 'wood', 'pantry': 'wood', 'entry': 'wood',
          'master_bedroom': 'wood', 'master_closet': 'wood', 'office': 'wood', 'linen': 'wood',
          'mudroom': 'checker', 'laundry': 'checker', 'bath': 'powder', 'master_bathroom': 'primary',
-         'carport': 'epoxy', 'covered_porch': 'concrete', 'back_deck': 'concrete'}
+         'carport': 'epoxy', 'covered_porch': 'concrete', 'back_deck': 'concrete',
+         'bedroom_3': 'wood', 'bedroom_4': 'wood', 'bedroom_5': 'wood', 'family_room': 'wood', 'stair_hall': 'wood', 'linen_2': 'wood',
+         'closet_2_1': 'wood', 'closet_2_2': 'wood', 'closet_2_3': 'wood', 'closet_2_4': 'wood', 'hvac': 'wood',
+         'bath_3': 'bath3', 'bath_4': 'bath4', 'bath_5': 'bath5', 'patio_2': 'patio'}
 def B(x0, y0, x1, y1): return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 # tiled floors traced from the stamped plan (room interiors); everything else inside the house is wood
 FLOOR_AREAS = {
  'mudroom': [B(294.4, 673.3, 414.4, 740.7)],
  'bath': [B(419.3, 188.9, 517.1, 250.7)],
  'master_bathroom': [B(284.9, 11, 414.4, 136.7), B(414.4, 115.1, 455, 136.7), B(418.9, 11, 455.6, 72.9)],
+ # second floor (A2.1)
+ 'bath_4': [B(142.2, 607.3, 201.1, 744)],
+ 'bath_3': [B(142.2, 431.1, 201.1, 557.8)],
+ 'bath_5': [B(218.4, 30.4, 278.4, 138.9)],
 }
 LABEL_AT = {'living_room': [262, 440], 'office': [622, 162], 'laundry': [311, 724], 'mudroom': [380, 700], 'dining_room': [222, 632],
             'master_bedroom': [185, 150], 'kitchen': [366, 560], 'carport': [546, 556], 'back_deck': [82, 410], 'covered_porch': [494, 360]}
@@ -45,6 +61,9 @@ SPECS = {  # what the room panel lists, straight from the sheet
  'mudroom': ['Floor: Leona 12x12 checkerboard, Marfil + Amani Bronze, diagonal (changed)', 'Drop zone accent wall: walnut tambour T424', 'Cabinets: Pearly White SW 7009'],
  'laundry': ['Floor: same as mudroom (owner)'],
  'bath': ['Floor: Momenti Mosaic Puzzle Avorio (FT-02)', 'Countertop: Fortress honed, large mitered edge', 'Vanity: Tidal Wood MW 415', 'Wallpaper: Brentano Alchemy, Chateau', 'Mirror: Brooks Walnut 36x24'],
+ 'bath_3': ['Floor: Cemento Rasato Bianco 24x48, 1/3 running bond (FT-01)', 'Shower floor: Calacatta Dolomiti zipper mosaic (FT-05)', 'Shower walls: Dolomite marble 3x12, horizontal stack (WT-04, changed)', 'Countertop: Venus, polished (CT-01)', 'Vanity: Tidal Wood MW 415', 'Mirror: Linaria Arch, gold', 'Which A2.1 bath is "Hallway Bath 3" is assumed from position'],
+ 'bath_4': ['Floor: Indoterra Natural 2x9, herringbone (FT-06)', 'Tub surround: Zia Zellige Tidepool Trapezoid (WT-05, changed)', 'Countertop: Venus (CT-01) / Fortress (CT-02) both listed', 'Vanity: Shiitake SW 9173', 'Trim: Schluter Rondec greige', 'Mirror: Linaria Arch, gold', 'Which A2.1 bath is "Bath 4" is assumed from position'],
+ 'bath_5': ['Floor + shower floor: Perfit Mosaix Namaste & Thassos marble (FT-07)', 'Shower walls: Zellige Neo Gesso 3x12, vertical stack (WT-06)', 'Countertop: Venus, same as other upstairs baths (changed)', 'Vanity: Balanced Beige SW 7307 (changed, lighter)', 'Mirror: Refreshingly Rectangular, gold (changed)'],
  'master_bathroom': ['Floor: Dorica greige 24x48, 1/3 running bond (FT-03)', 'Shower floor: Fortune penny rounds (FT-04)', 'Shower walls + tub ledge: Kenridge Ribbon black fluted 24x48 (changed)', 'Countertop: Fortress honed', 'Vanity: Iron Ore SW 7069', 'Trim: Schluter Rondec graphite', 'Chandelier: Matthews, brass + linen, over tub', 'Mirrors: Colca black, 38x24 (2)'],
 }
 def R(id, x0, y0, x1, y1, kind, mat, layer, label=None, **kw):
@@ -103,8 +122,39 @@ items = [
  R('car2', 448, 574, 636, 646, 'car', 'car_light', 'furniture', source='placeholder', optional=True, front='w'),
  *[{'id': f'plant{i}', 'kind': 'plant', 'layer': 'furniture', 'material': 'plant', 'source': 'placeholder', 'center': c, 'r': 9} for i, c in enumerate([[152, 650], [106, 64], [655, 25], [150, 284]])],
 ]
+items_f2 = [
+ # traced from A2.1
+ R('b4_wc', 144.4, 711.1, 172.2, 731.1, 'toilet', 'porcelain', 'fixture', source='plan', tank='w'),
+ R('b4_vanity', 142.2, 637.8, 164.4, 703.3, 'counter', 'venus', 'builtin', source='plan', cab='shiitake'),
+ R('b4_sink', 149.6, 662.2, 160.7, 678.2, 'sink', 'porcelain', 'fixture', source='plan'),
+ R('b4_tub', 142.2, 607.3, 201.1, 637.8, 'tub', 'porcelain', 'fixture', source='plan'),
+ R('hvac_unit', 147.3, 571.8, 196, 593.8, 'cabinet', 'hvac', 'builtin', 'HVAC', source='plan'),
+ R('b3_tub', 142.2, 527.8, 201.1, 557.8, 'tub', 'porcelain', 'fixture', source='plan'),
+ R('b3_wc', 144.4, 498.9, 172.2, 520, 'toilet', 'porcelain', 'fixture', source='plan', tank='w'),
+ R('b3_vanity', 142.2, 431.1, 164.4, 491.6, 'counter', 'venus', 'builtin', source='plan', cab='tidal'),
+ R('b3_sink', 144.4, 454.4, 158.4, 470, 'sink', 'porcelain', 'fixture', source='plan'),
+ R('b5_vanity', 256.2, 96.2, 278.4, 138.9, 'counter', 'venus', 'builtin', source='plan', cab='beige'),
+ R('b5_sink', 258.9, 109.6, 272.2, 124.4, 'sink', 'porcelain', 'fixture', source='plan'),
+ R('b5_wc', 247.8, 68.2, 275.6, 87.3, 'toilet', 'porcelain', 'fixture', source='plan', tank='e'),
+ R('b5_tub', 218.4, 30.4, 278.4, 60, 'tub', 'porcelain', 'fixture', source='plan'),
+ # placeholder furniture (rule-checked)
+ R('b5_bed', 117, 34, 177, 114, 'bed', 'linen_white', 'furniture', source='placeholder', head='s'),
+ R('b5_ns1', 97, 34, 113, 50, 'nightstand', 'walnut', 'furniture', source='placeholder'),
+ R('b5_ns2', 181, 34, 197, 50, 'nightstand', 'walnut', 'furniture', source='placeholder'),
+ R('b3_bed', 290, 508, 350, 588, 'bed', 'linen_white', 'furniture', source='placeholder', head='n'),
+ R('b3_ns1', 270, 570, 286, 586, 'nightstand', 'walnut', 'furniture', source='placeholder'),
+ R('b3_ns2', 354, 570, 370, 586, 'nightstand', 'walnut', 'furniture', source='placeholder'),
+ R('b4_bed', 290, 610, 350, 690, 'bed', 'linen_white', 'furniture', source='placeholder', head='s'),
+ R('b4_ns1', 270, 612, 286, 628, 'nightstand', 'walnut', 'furniture', source='placeholder'),
+ R('b4_ns2', 354, 612, 370, 628, 'nightstand', 'walnut', 'furniture', source='placeholder'),
+ R('rug_fr', 236, 262, 362, 372, 'rug', 'rug', 'furniture', source='placeholder'),
+ R('fr_sofa', 250, 262, 346, 300, 'sofa', 'sofa', 'furniture', source='placeholder', back='s'),
+ {'id': 'fr_coffee', 'kind': 'round_table', 'layer': 'furniture', 'material': 'walnut', 'source': 'placeholder', 'center': [298, 326], 'r': 16},
+ R('fr_chair', 356, 312, 386, 342, 'armchair', 'leather', 'furniture', source='placeholder', back='e'),
+ R('fr_tv', 290, 396, 345, 399, 'tv', 'tv', 'furniture', 'TV', source='placeholder', tall=True),
+]
 M.update({'linen_white': {'label': 'bedding', 'color': '#f4f1ec'}, 'rug': {'label': 'rug', 'color': '#ebe5d9'}, 'sofa': {'label': 'sofa', 'color': '#e7e1d6'},
           'leather': {'label': 'leather chair', 'color': '#9a6a45'}, 'tv': {'label': 'TV', 'color': '#222'}, 'plant': {'label': 'plant', 'color': '#5d7f4a'},
           'car_dark': {'label': 'car', 'color': '#3b3d40'}, 'car_light': {'label': 'car', 'color': '#e9eaeb'}})
-json.dump({'version': 6, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
+json.dump({'version': 6, 'items_f2': items_f2, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
 print(len(items), 'items')

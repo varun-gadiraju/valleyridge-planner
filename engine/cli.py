@@ -22,7 +22,7 @@ def preview(model, markup, lines, ops):
     region = markup['region']
     before = check(model, lines, markup.get('floor', 'f1'), region)
     try:
-        after_model = apply_ops(model, ops)
+        after_model = apply_ops(model, ops, markup.get('floor', 'f1'))
     except Exception as e:
         return {'error': str(e)}
     after = check(after_model, lines, markup.get('floor', 'f1'), region)
@@ -42,7 +42,7 @@ def main():
     elif cmd == 'verify':
         ops = json.load(open(sys.argv[2]))
         fid = markup.get('floor', 'f1')
-        after = apply_ops(model, ops)
+        after = apply_ops(model, ops, markup.get('floor', 'f1'))
         region_before = check(model, lines, fid, markup['region']); region_after = check(after, lines, fid, markup['region'])
         full = check(after, lines, fid)
         guard = check_scope(model, after, ops, markup['region'], fid)

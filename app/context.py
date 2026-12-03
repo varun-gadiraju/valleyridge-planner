@@ -9,7 +9,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED = os.path.join(ROOT, 'seed')
 
 def stamped_lines():
-    return json.load(open(os.path.join(SEED, 'stamped_wall_lines.json')))
+    out = json.load(open(os.path.join(SEED, 'stamped_wall_lines.json')))
+    f2 = os.path.join(SEED, 'stamped_wall_lines_f2.json')
+    if os.path.exists(f2): out.update(json.load(open(f2)))
+    return out
 
 def plan_crop_png(model, markup, margin=96, out_px=900):
     fl = floor(model, markup.get('floor', 'f1'))

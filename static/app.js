@@ -17,6 +17,7 @@ let checkResult = null;
 let showCheck = false;
 let pendingMarkup = null; // {region, id, proposal}
 let tab = 'plan';
+let FLOOR = 'f1';
 let presMod = null;
 const popts = { furniture: true, cars: true, darkWalls: true, floorOpacity: 0.55 };
 
@@ -185,7 +186,7 @@ async function submitMarkup() {
   const text = $('#mtext').value.trim(); if (!text) return $('#mtext').focus();
   $('#msend').disabled = true;
   try {
-    const m = await api('/api/markups', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ floor: 'f1', region: pendingMarkup.region, text }) });
+    const m = await api('/api/markups', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ floor: FLOOR, region: pendingMarkup.region, text }) });
     pendingMarkup.id = m.id; setMode('view'); draw(); pollMarkup(m.id);
   } catch (e) { alert(e.message); $('#msend').disabled = false; }
 }
@@ -252,7 +253,7 @@ function openItem(id) {
 }
 
 async function refreshCheck() {
-  checkResult = await api('/api/check');
+  checkResult = await api('/api/check?floor=' + FLOOR);
   const n = checkResult.missing.length + checkResult.extra.length;
   const b = $('#checkBtn'); b.textContent = n ? `Plan check · ${n} to review` : 'Plan check · matches'; b.className = 'chip ' + (n ? 'bad' : 'good');
 }
@@ -279,19 +280,30 @@ $('#tabPlan').onclick = () => selectTab('plan');
 $('#tabPres').onclick = async () => { if (!presMod) presMod = await import('./presentation.js'); closeSheet(); selectTab('pres'); };
 for (const [id, k] of [['#oFurn', 'furniture'], ['#oCars', 'cars'], ['#oDark', 'darkWalls']]) $(id).onchange = (e) => { popts[k] = e.target.checked; draw(); };
 $('#oFloor').oninput = (e) => { popts.floorOpacity = +e.target.value / 100; draw(); };
-$('#oCut').onchange = () => three && three.show($('#three'), PLAN, { cutaway: $('#oCut').checked });
-$('#layoutBtn').onclick = async () => { const r = await api('/api/layout-check');
+$('#oCut').onchange = () => show3d();
+$('#oBoth').onchange = () => show3d();
+async function show3d() {
+  if (!three) return;
+  let plans = [{ plan: PLAN, z: FLOOR === 'f2' ? 0 : 0 }];
+  if ($('#oBoth').checked) { const f1 = FLOOR === 'f1' ? PLAN : await api('/api/plan?floor=f1'); const f2 = FLOOR === 'f2' ? PLAN : await api('/api/plan?floor=f2'); plans = [{ plan: f1, z: 0 }, { plan: f2, z: 138 }]; }
+  three.show($('#three'), plans, { cutaway: $('#oCut').checked });
+}
+document.querySelectorAll('#floorSeg button').forEach((b) => b.onclick = async () => {
+  FLOOR = b.dataset.f; document.querySelectorAll('#floorSeg button').forEach((x) => x.classList.toggle('on', x === b));
+  closeSheet(); pendingMarkup = null; await load(true); refreshCheck(); if (tab === '3d') show3d();
+});
+$('#layoutBtn').onclick = async () => { const r = await api('/api/layout-check?floor=' + FLOOR);
   sheet(`<h2>Layout check</h2><p class="sub">Furniture is checked by fixed rules: no piece overlaps a wall, blocks a door's swing, or sits outside the house; tall pieces (like the TV) can't stand in front of a window. Built-ins come from the stamped plan.</p>
     ${r.ok ? `<div class="q">All clear: ${r.checked} pieces checked.</div>` : `<ul class="list">${r.violations.map((v) => `<li><b>${esc(v.item)}</b> ${esc(v.rule)}</li>`).join('')}</ul>`}
     <div class="row"><span class="grow"></span><button class="btn" id="cl">Close</button></div>`); $('#cl').onclick = closeSheet; };
 $('#tabThree').onclick = async () => {
   selectTab('3d'); $('#legend').hidden = true; $('#hint').textContent = 'Drag to orbit · scroll or pinch to zoom'; closeSheet();
   if (!three) three = await import('./three-view.js');
-  three.show($('#three'), PLAN, { cutaway: $('#oCut').checked });
+  show3d();
 };
 
 async function load(fit = true) {
-  PLAN = await api('/api/plan'); PREVIEW = null;
+  PLAN = await api('/api/plan?floor=' + FLOOR); PREVIEW = null; $('#floorName').textContent = PLAN.name;
   if (fit || !view) fitView(PLAN.bounds);
   draw();
 }

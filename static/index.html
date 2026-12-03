@@ -12,6 +12,7 @@
 <body>
 <header class="bar">
   <div class="title"><strong>1500 Valleyridge</strong><span id="floorName">First floor</span></div>
+  <div class="seg" id="floorSeg"><button data-f="f1" class="on">1st floor</button><button data-f="f2">2nd floor</button></div>
   <div class="seg" role="tablist">
     <button id="tabPlan" class="on" role="tab">Plan</button><button id="tabPres" role="tab">Presentation</button><button id="tabThree" role="tab">3D</button>
   </div>
@@ -28,7 +29,7 @@
   <div class="hint" id="hint">Pinch or scroll to zoom · drag to move · tap a room</div>
   <button id="markBtn" class="fab" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Mark</span></button>
   <div class="popts" id="popts" hidden><label><input type="checkbox" id="oFurn" checked> Furniture</label><label><input type="checkbox" id="oCars" checked> Cars</label><label><input type="checkbox" id="oDark" checked> Dark walls</label><label title="How strongly the floors show">Floors <input type="range" id="oFloor" min="20" max="100" value="55" style="width:80px"></label><button class="chip" id="layoutBtn">Layout check</button></div>
-  <div class="popts" id="t3opts" hidden><label><input type="checkbox" id="oCut" checked> Cutaway walls (see inside)</label></div>
+  <div class="popts" id="t3opts" hidden><label><input type="checkbox" id="oCut" checked> Cutaway walls (see inside)</label><label><input type="checkbox" id="oBoth"> Both floors</label></div>
   <div class="legend" id="legend" hidden><span class="lg rem"></span>removed<span class="lg add"></span>added<span class="lg miss"></span>in plan, not model<span class="lg extra"></span>in model, not plan</div>
 </main>
 <section id="sheet" class="sheet" hidden>

@@ -32,8 +32,16 @@ def _model():
 
 @mcp.tool(description='Rooms, finishes, counts and the current version of the house model. Call this first.')
 def overview() -> dict:
-    v = store.latest(); m = v['model']; D = derived(m)
+    v = store.latest(); m = v['model']
     pres = m.get('presentation') or {}
+    out = {'version': v['id'], 'house': m['project']['name'], 'units': 'inches', 'app': APP_URL, 'floors': []}
+    for f in m['floors']:
+        D = derived(m, f['id'])
+        out['floors'].append({'floor_id': f['id'], 'name': f['name'], 'plan_bounds': [round(x) for x in D['bounds']],
+            'doors': len(D['doors']), 'windows': len(D['windows']), 'furniture': sum(1 for i in D['items'] if i.get('layer') == 'furniture'),
+            'rooms': [{'id': r['id'], 'name': r['name'], 'kind': r['kind'], 'area_sqft': r['area_sqft'], 'ceiling_in': r.get('ceiling_in'), 'label_at': r['at'],
+                       'floor_finish': (pres.get('finishes', {}).get(pres.get('room_finish', {}).get(r['id']), {}) or {}).get('label')} for r in D['rooms']]})
+    return out
     rooms = [{'id': r['id'], 'name': r['name'], 'kind': r['kind'], 'area_sqft': r['area_sqft'], 'ceiling_in': r.get('ceiling_in'),
               'label_at': r['at'], 'floor_finish': (pres.get('finishes', {}).get(pres.get('room_finish', {}).get(r['id']), {}) or {}).get('label')} for r in D['rooms']]
     return {'version': v['id'], 'house': m['project']['name'], 'units': 'inches', 'plan_bounds': [round(x) for x in D['bounds']],
@@ -41,12 +49,12 @@ def overview() -> dict:
             'app': APP_URL}
 
 @mcp.tool(description='Every door with its id, type (swing/pocket/barn/double), width and the rooms on each side.')
-def list_doors() -> dict:
-    return {'doors': door_list(_model())}
+def list_doors(floor_id: str = 'f1') -> dict:
+    return {'doors': door_list(_model(), floor_id)}
 
 @mcp.tool(description='Furniture pieces with id, kind, room, center and whether it is placeholder or from the plan.')
-def list_furniture() -> dict:
-    m = _model(); fl = floor(m); regs = room_regions(fl); names = {r['id']: r['name'] for r in fl['rooms']}
+def list_furniture(floor_id: str = 'f1') -> dict:
+    m = _model(); fl = floor(m, floor_id); regs = room_regions(fl); names = {r['id']: r['name'] for r in fl['rooms']}
     out = []
     for it in fl.get('items', []):
         if it.get('layer') != 'furniture': continue
@@ -57,9 +65,9 @@ def list_furniture() -> dict:
     return {'furniture': out}
 
 @mcp.tool(description='What the model has (walls, doors, windows, rooms) inside a circle around a point.')
-def describe_area(x: float, y: float, radius_in: float = 60) -> dict:
+def describe_area(x: float, y: float, radius_in: float = 60, floor_id: str = 'f1') -> dict:
     region = ring_of(Point(x, y).buffer(radius_in, 16))
-    return summary(_model(), 'f1', region)
+    return summary(_model(), floor_id, region)
 
 @mcp.tool(description='The edit ops you can submit with propose_change, with their parameters.')
 def edit_schema() -> dict:
@@ -71,10 +79,10 @@ def list_markups(status: str | None = None) -> dict:
     return {'markups': [{'id': x['id'], 'text': x['text'], 'region': x['region'], 'status': x['status'], 'created_at': x['created_at']}
             for x in ms if status is None or x['status'] == status][:20]}
 
-def _region_for(m, ops, room_id=None):
+def _region_for(m, ops, room_id=None, fid='f1'):
     """The area a change is allowed to touch. A named room is used as-is (ops reaching outside it are rejected by the
     guard); only when no room or region is given is the area derived from the ops themselves."""
-    fl = floor(m); geoms = []
+    fl = floor(m, fid); geoms = []
     if room_id:
         g = room_regions(fl).get(room_id)
         if g is None: raise ValueError(f'no room {room_id}')
@@ -100,9 +108,10 @@ def _region_for(m, ops, room_id=None):
 @mcp.tool(description=(
     'Submit edit ops for the owner to review. The app runs them in a Render Sandbox, applies the structure guard '
     '(nothing outside the area may change) and the stamped-plan and layout checks, and returns the result plus a '
+    'preview link. Pass floor_id (f1 or f2) for second-floor changes. '
     'preview link. Pass markup_id to answer a markup the owner circled in the app; otherwise pass room_id or region '
     '(polygon in plan inches), or let the app derive the area from the ops.'))
-def propose_change(summary: str, ops: list[dict], markup_id: str | None = None, room_id: str | None = None,
+def propose_change(summary: str, ops: list[dict], markup_id: str | None = None, room_id: str | None = None, floor_id: str = 'f1',
                    region: list | None = None, questions: list[str] | None = None, note_for_history: str | None = None) -> dict:
     m = _model()
     if markup_id:
@@ -110,8 +119,8 @@ def propose_change(summary: str, ops: list[dict], markup_id: str | None = None, 
         if not mk: return {'error': f'no markup {markup_id}'}
         mid = markup_id
     else:
-        reg = region or _region_for(m, ops, room_id)
-        mid = store.create_markup('f1', reg, note_for_history or summary, 'owner via Claude (claude.ai)')
+        reg = region or _region_for(m, ops, room_id, floor_id)
+        mid = store.create_markup(floor_id, reg, note_for_history or summary, 'owner via Claude (claude.ai)')
     try:
         p = corrector.propose(mid, given={'summary': summary, 'ops': ops, 'questions': questions or []}, given_backend='Claude (claude.ai, your subscription)')
     except Exception as e:
@@ -128,13 +137,14 @@ def propose_change(summary: str, ops: list[dict], markup_id: str | None = None, 
     'layout and returns a preview link. Use whole_group to replace a set (e.g. a two-piece sectional) with one product.'))
 def replace_furniture(item_id: str, product_url: str, name: str, width_in: float, depth_in: float, height_in: float | None = None,
                       image_url: str | None = None, price: str | None = None, whole_group: bool = False) -> dict:
-    m = _model(); it = next((i for i in floor(m).get('items', []) if i['id'] == item_id), None)
+    m = _model(); fl_ = next((f for f in m['floors'] if any(i['id'] == item_id for i in f.get('items', []))), None)
+    it = next((i for i in fl_.get('items', []) if i['id'] == item_id), None) if fl_ else None
     if not it: return {'error': f'no furniture {item_id}; see list_furniture'}
     op = {'op': 'replace_item', 'item_id': item_id, 'name': name, 'url': product_url, 'width_in': width_in, 'depth_in': depth_in,
           'whole_group': whole_group, **({'height_in': height_in} if height_in else {}), **({'image': image_url} if image_url else {}), **({'price': price} if price else {})}
     region = ring_of(item_geom(it).buffer(max(width_in, depth_in)))
     return propose_change(summary=f"Replace the {it['kind'].replace('_', ' ')} with {name} ({width_in:g}\" W x {depth_in:g}\" D), same spot and facing.",
-                          ops=[op], region=region, note_for_history=f'Replace {item_id} with {name}')
+                          ops=[op], region=region, floor_id=fl_['id'], note_for_history=f'Replace {item_id} with {name}')
 
 @mcp.tool(description='Accept a verified proposal (only when the owner says so). Saves a new version.')
 def accept_proposal(markup_id: str) -> dict:
