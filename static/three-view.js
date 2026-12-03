@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { buildFurniture } from './furniture.js';
 
 let renderer, scene, camera, controls, group, host, walkLight, headLamp, sun, ground, composer, ao;
 const S = 0.0254; // inches -> meters
@@ -83,7 +84,7 @@ function floorPointAt(cx, cy) {
   for (const h of ray.intersectObjects(root.children, true)) {
     if (h.object.userData.wall || !h.face || h.object.type === 'LineSegments') { if (h.object.userData.wall) return null; continue; }
     const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
-    if (n.z < 0.7) return null;
+    if (n.z < 0.7 && !h.object.userData.furniture) return null; // clicking a piece of furniture stands you on the floor beside it
     // stand on the floor this surface belongs to (a hit on a bed or table top drops to the floor under it)
     const zIn = h.point.z / S, floors = last.plans.map((p) => p.z).filter((z) => z <= zIn + 1);
     if (!floors.length) return null;
@@ -109,7 +110,7 @@ function enterAt(pt) {
   const b = last.plans[0].plan.bounds, mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2;
   walk.yaw = Math.hypot(mx - pt.x, my - pt.y) > 24 ? Math.atan2(my - pt.y, mx - pt.x) : Math.PI / 2; walk.pitch = -0.08;
   walk.pos = pt; walk.to = null; camera.fov = 70; camera.updateProjectionMatrix();
-  walkLight.intensity = 0.12; headLamp.intensity = 0.35;
+  walkLight.intensity = 0.12;
   show(last.el, last.plans, { ...last.opts, walk: true });
   walk.onState('walk');
 }
@@ -168,7 +169,7 @@ function buildFloor(plan, opts, upper) {
     const ring = [[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]];
     if (!opts.cutaway || opts.walk) { const g = extrude(ring, [], 24, 96, glassMat); g.userData.wall = true; group.add(g); }
   }
-  if (opts.walk) { const ceil = new THREE.MeshBasicMaterial({ color: 0xeeece7, side: THREE.DoubleSide }); for (const r of plan.outline) { const c = flat(r, H, ceil); c.userData.wall = true; group.add(c); } }
+  if (opts.walk) { const ceil = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide, emissive: 0xf4f1ea, emissiveIntensity: 0.55 }); for (const r of plan.outline) { const c = flat(r, H, ceil); c.userData.wall = true; group.add(c); } }
   if (upper) for (const r of plan.outline) group.add(extrude(r, [], -18, -0.2, new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 1 })));
 }
 function resize() { if (!renderer || !host) return; const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height); if (composer) composer.setSize(r.width, r.height); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); }
@@ -230,6 +231,17 @@ function flat(ring, z, mat) { const g = new THREE.ShapeGeometry(shape(ring)); co
 const HEIGHT = { counter: 36, island: 36, cabinet: 84, bench: 18, shelves_box: 84, shelves: 84, sink: 36.2, fridge: 84, wine: 34, range: 36, washer: 40,
   fireplace: 54, toilet: 30, tub: 22, shower: 0.6, bed: 24, nightstand: 26, table: 30, rug: 0.4, sofa: 32, armchair: 32, round_table: 18, pool_table: 31,
   tv: 34, stool: 30, desk: 30, round_chair: 32, car: 58, plant: 40 };
+// fixtures and wall pieces with no stored facing: their back goes against the nearest wall
+const NEEDS_FACING = new Set(['toilet', 'sink', 'washer', 'fridge', 'range', 'nightstand', 'desk', 'sofa', 'armchair']);
+function inRing(pt, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c; } return c; }
+function facingFromWalls(it, plan) {
+  if (!it.poly) return 'n';
+  const xs = it.poly.map((p) => p[0]), ys = it.poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  let best = 'n', bestD = 1e9;
+  for (const [side, px, py, dx, dy] of [['n', mx, y1, 0, 1], ['s', mx, y0, 0, -1], ['e', x1, my, 1, 0], ['w', x0, my, -1, 0]])
+    for (let t = 1; t <= 12; t += 1) if (plan.walls.some((w) => inRing([px + dx * t, py + dy * t], w.ring))) { if (t < bestD) { bestD = t; best = side; } break; }
+  return best;
+}
 function addFinishesAndItems(plan, pres) {
   const F = pres.finishes, RF = pres.room_finish, M = pres.materials;
   for (const r of plan.outline) group.add(flat(r, 0, finishMaterial(F.wood)));
@@ -256,6 +268,7 @@ function addFinishesAndItems(plan, pres) {
     if (it.kind === 'pool_table') { group.add(extrude(ring, [], 0, 31, new THREE.MeshStandardMaterial({ color: (M.walnut || {}).color || '#5a3d2b', roughness: 0.6 })));
       const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), a = Math.min(...xs) + 6, b = Math.max(...xs) - 6, c = Math.min(...ys) + 6, d = Math.max(...ys) - 6;
       group.add(flat([[a, c], [b, c], [b, d], [a, d]], 31.1, new THREE.MeshStandardMaterial({ color: (M.felt || {}).color || '#2f5d4a', roughness: 0.95 }))); continue; }
+    { const fm = buildFurniture(it.back || it.head || !NEEDS_FACING.has(it.kind) ? it : { ...it, back: facingFromWalls(it, plan) }, color, M); if (fm) { group.add(fm); continue; } }
     if (it.kind === 'bed') { group.add(extrude(ring, [], 0, 24, mat)); continue; }
     if (it.kind === 'shower') { group.add(flat(ring, 0.6, finishMaterial(F[it.finish] || F.penny))); continue; }
     if (it.kind === 'plant') { group.add(extrude(ring, [], 0, 40, new THREE.MeshStandardMaterial({ color: '#5d7f4a', roughness: 0.9 }))); continue; }
