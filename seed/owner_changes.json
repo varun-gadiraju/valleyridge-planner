@@ -62,5 +62,66 @@
     "room_id": "linen"
    }
   ]
+ },
+ {
+  "id": "porch-furniture-removed",
+  "reason": "Owner: no furniture on the downstairs front (covered) porch",
+  "region": [
+   [
+    440,
+    280
+   ],
+   [
+    550,
+    280
+   ],
+   [
+    550,
+    325
+   ],
+   [
+    440,
+    325
+   ]
+  ],
+  "ops": [
+   {
+    "op": "remove_item",
+    "item_ids": [
+     "porch_ch1",
+     "porch_ch2",
+     "porch_tbl"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rename-front-porch",
+  "reason": "Owner: the covered porch is called the Front porch",
+  "region": [
+   [
+    440,
+    330
+   ],
+   [
+    550,
+    330
+   ],
+   [
+    550,
+    390
+   ],
+   [
+    440,
+    390
+   ]
+  ],
+  "ops": [
+   {
+    "op": "set_room",
+    "room_id": "covered_porch",
+    "name": "Front porch"
+   }
+  ]
  }
 ]

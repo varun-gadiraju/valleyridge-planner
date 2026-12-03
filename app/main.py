@@ -45,7 +45,15 @@ def _migrate_presentation():
     before = fingerprint(v['model'])
     m['presentation'] = {k: pres[k] for k in ('source', 'finishes', 'materials', 'room_finish', 'room_specs', 'floor_areas', 'label_at')}
     m['presentation']['version'] = pres.get('version', 1)
-    m['floors'][0]['items'] = pres['items']
+    fl0 = m['floors'][0]; old = fl0.get('items') or []
+    if not old:
+        fl0['items'] = pres['items']
+    else:
+        # keep furniture as the owner left it (moves, replacements, removals); refresh plan built-ins from the seed
+        removed = set(fl0.get('removed_items', [])); have = {i['id'] for i in old}
+        keep = [i for i in old if i.get('layer') == 'furniture']
+        fl0['items'] = [i for i in pres['items'] if i.get('layer') != 'furniture'] + keep + \
+                       [i for i in pres['items'] if i.get('layer') == 'furniture' and i['id'] not in have and i['id'] not in removed]
     assert fingerprint(m) == before, 'presentation data must not change structure'
     store.add_version(m, v['id'], 'system', 'Finishes from the Material Specifications sheet, built-ins from the stamped plan, placeholder furniture', [{'op': 'set_presentation'}], None)
 _migrate_presentation()
@@ -61,7 +69,10 @@ def _apply_owner_changes():
     for ch in json.load(open(os.path.join(ROOT, 'seed', 'owner_changes.json'))):
         v = store.latest(); m = v['model']
         if ch['id'] in m.get('applied_changes', []): continue
-        new = apply_ops(m, ch['ops'])
+        try:
+            new = apply_ops(m, ch['ops'])
+        except Exception as e:
+            print('owner change skipped', ch['id'], e); continue
         g = check_scope(m, new, ch['ops'], ch['region'])
         if not g['ok']: print('owner change rejected by guard', ch['id'], g['violations']); continue
         lines = json.load(open(os.path.join(ROOT, 'seed', 'stamped_wall_lines.json')))

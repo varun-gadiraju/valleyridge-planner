@@ -17,6 +17,7 @@ OP_SCHEMA = {
   'note': {'at': '[x,y]', 'text': 'something to confirm with the builder/architect; changes no geometry'},
   'set_door_type': {'door_id': 'door id (see list_doors)', 'type': "'swing' | 'pocket' | 'barn' | 'double'", 'note': 'changes only how that door operates; the opening and walls stay exactly as they are'},
   'replace_item': {'item_id': 'furniture id', 'whole_group': 'optional true: replace the whole set (e.g. both sectional pieces) with this one product', 'name': 'product name', 'url': 'product page', 'width_in': 'number (side to side)', 'depth_in': 'number (front to back)', 'height_in': 'optional number', 'color': 'optional #hex', 'image': 'optional image url', 'price': 'optional text', 'note': 'keeps the exact center and facing of the piece it replaces'},
+  'remove_item': {'item_id': 'furniture id (or a list in item_ids)', 'note': 'removes furniture only; built-ins come from the plan'},
   'move_item': {'item_id': 'furniture id', 'to': 'optional [x,y] new center', 'by': 'optional [dx,dy] inches', 'rotate': 'optional 90|180|270'},
 }
 
@@ -107,6 +108,14 @@ def apply_op(model, op):
         it['product'] = {k: op.get(k) for k in ('name', 'url', 'image', 'price', 'color') if op.get(k)}
         if op.get('height_in'): it['height_in'] = float(op['height_in'])
         it['source'] = 'product: ' + (op.get('name') or op.get('url') or 'link')
+    elif kind == 'remove_item':
+        ids = set(op.get('item_ids') or [op['item_id']])
+        for i in fl.get('items', []):
+            if i['id'] in ids and i.get('layer') != 'furniture': raise ValueError(f"{i['id']} is a built-in from the plan, not furniture")
+        missing = ids - {i['id'] for i in fl.get('items', [])}
+        if missing: raise ValueError(f'no furniture {sorted(missing)}')
+        fl['items'] = [i for i in fl.get('items', []) if i['id'] not in ids]
+        fl.setdefault('removed_items', []).extend(sorted(ids))
     elif kind == 'move_item':
         it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)
         if it is None: raise ValueError(f"no item {op['item_id']}")

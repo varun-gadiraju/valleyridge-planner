@@ -8,6 +8,14 @@ def run(model, markup, log, previewer=None):
     fl = floor(model, markup.get('floor', 'f1'))
     num = re.search(r'(\d+(?:\.\d+)?)\s*(?:in\b|inch|"|”)', t) or re.search(r'(\d+)\s*(?:wide)', t)
     ft = re.search(r"(\d+)\s*(?:ft|feet|foot|')", t)
+    if re.search(r'\b(remove|take out|get rid of|delete|clear)\b', t) and re.search(r'furniture|chair|sofa|table|desk|stool|plant|rug|bed|nightstand|car|tv|everything', t):
+        from engine.placement import item_geom
+        named = [w for w in ('chair', 'sofa', 'table', 'desk', 'stool', 'plant', 'rug', 'bed', 'nightstand', 'car', 'tv') if w in t]
+        its = [i for i in fl.get('items', []) if i.get('layer') == 'furniture' and item_geom(i).intersects(R)
+               and (not named or 'furniture' in t or any(n in i['kind'] for n in named))]
+        if its:
+            return {'summary': f"Remove {len(its)} piece(s) of furniture in the circled area: " + ', '.join(i['kind'].replace('_', ' ') for i in its) + '.',
+                    'ops': [{'op': 'remove_item', 'item_ids': [i['id'] for i in its]}], 'questions': []}
     if re.search(r'\b(move|shift|slide|center|centre|put|rotate|turn)\b', t) and not re.search(r'\bwall|door|window\b', t):
         r = _move_furniture(model, fl, R, t, num, ft)
         if r: return r
