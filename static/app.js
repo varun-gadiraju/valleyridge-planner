@@ -337,7 +337,7 @@ let three = null;
 function selectTab(t) {
   if (t !== '3d' && three && (three.walking() || $('#walkBtn').textContent === 'Cancel')) three.exitWalk();
   tab = t; for (const [id, k] of [['#tabPlan', 'plan'], ['#tabPres', 'pres'], ['#tabThree', '3d']]) $(id).classList.toggle('on', k === t);
-  $('#three').hidden = t !== '3d'; svg.style.display = t === '3d' ? 'none' : ''; $('#markBtn').hidden = t === '3d'; $('#popts').hidden = t !== 'pres'; $('#t3opts').hidden = t !== '3d';
+  $('#three').hidden = t !== '3d'; $('#walkbar').hidden = t !== '3d'; svg.style.display = t === '3d' ? 'none' : ''; $('#markBtn').hidden = t === '3d'; $('#popts').hidden = t !== 'pres'; $('#t3opts').hidden = t !== '3d';
   if (t !== '3d') { setMode(mode); draw(); }
 }
 $('#tabPlan').onclick = () => selectTab('plan');
@@ -391,3 +391,14 @@ function walkState(st) {
 }
 $('#walkBtn').onclick = () => { if (!three) return; if ($('#walkBtn').textContent === 'Cancel') three.cancelPick(); else three.startWalk(walkState); };
 $('#walkExit').onclick = () => three && three.exitWalk();
+
+// ---------- Take photo ----------
+function photoUi(on) { $('#photobox').hidden = !on; }
+$('#photoBtn').onclick = async () => {
+  if (!three) return;
+  photoUi(true); $('#phImg').hidden = true; $('#phSave').hidden = true; $('#phClose').textContent = 'Cancel'; $('#phStatus').textContent = 'Rendering photo… keep this tab open'; $('#phBar').style.width = '0%';
+  const url = await three.takePhoto((f) => { $('#phBar').style.width = Math.round(f * 100) + '%'; });
+  if (!url) { photoUi(false); return; }
+  $('#phStatus').textContent = 'Photo of this view'; $('#phImg').src = url; $('#phImg').hidden = false; $('#phSave').href = url; $('#phSave').hidden = false; $('#phClose').textContent = 'Close';
+};
+$('#phClose').onclick = () => { if (three) three.cancelPhoto(); photoUi(false); };

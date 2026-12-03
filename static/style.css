@@ -72,5 +72,11 @@ body{display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
 .itap{cursor:grab}.itap:active{cursor:grabbing}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2d2c2a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:80vw;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 
-#walkExit{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:20}
+#walkbar{position:fixed;top:72px;right:16px;z-index:20;display:flex;gap:8px}
+#walkExit{position:fixed;top:72px;left:50%;transform:translateX(-50%)}
+.photobox{position:fixed;inset:0;background:rgba(20,20,18,.55);z-index:60;display:flex;align-items:center;justify-content:center}
+.ph-in{background:#fff;border-radius:14px;padding:16px;width:min(92vw,1100px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.ph-in img{width:100%;border-radius:8px;margin:10px 0;display:block}
+.ph-bar{height:6px;background:#eee;border-radius:3px;margin:10px 0;overflow:hidden}.ph-bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
 #t3opts .btn{padding:4px 12px}

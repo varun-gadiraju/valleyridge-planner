@@ -145,8 +145,10 @@ export function draw(svg, D, opts) {
   // tap targets
   for (const r of D.rooms) for (const g of r.regions) { const p = el('path', { d: pathOf(g.ring, g.holes), fill: 'transparent', 'data-room': r.id, class: 'ptap' }, svg); p.addEventListener('click', () => opts.onRoom(r.id)); }
   // furniture is tappable on top of rooms: tap a piece to replace it with a real product
-  if (opts.furniture) for (const it of D.items || []) {
-    if (it.layer !== 'furniture' || it.kind === 'rug' || (it.kind === 'car' && !opts.cars)) continue;
+  // rugs first so the pieces standing on them stay on top and get the click; a rug is grabbed by its exposed edges
+  const tapOrder = (D.items || []).filter((i) => i.layer === 'furniture').sort((a, b) => (b.kind === 'rug') - (a.kind === 'rug'));
+  if (opts.furniture) for (const it of tapOrder) {
+    if (it.kind === 'car' && !opts.cars) continue;
     const t = it.center ? el('circle', { cx: it.center[0], cy: -it.center[1], r: it.r, class: 'itap', 'data-item': it.id }, svg) : el('path', { d: pathOf(it.poly), class: 'itap', 'data-item': it.id }, svg);
     t.dataset.move = it.id; t.addEventListener('click', (e) => { e.stopPropagation(); opts.onItem && opts.onItem(it.id); });
   }

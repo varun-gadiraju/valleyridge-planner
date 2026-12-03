@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=__V__">
-<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/","three/examples/jsm/":"/vendor/three/addons/"}}</script>
 </head>
 <body>
 <header class="bar">
@@ -30,7 +30,8 @@
   <button id="markBtn" class="fab" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Mark</span></button>
   <div class="popts" id="popts" hidden><label><input type="checkbox" id="oFurn" checked> Furniture</label><label><input type="checkbox" id="oCars" checked> Cars</label><label><input type="checkbox" id="oDark" checked> Dark walls</label><label title="How strongly the floors show">Floors <input type="range" id="oFloor" min="20" max="100" value="55" style="width:80px"></label><button class="chip" id="layoutBtn">Layout check</button></div>
   <div class="popts" id="t3opts" hidden><label><input type="checkbox" id="oCut" checked> Cutaway walls (see inside)</label><label><input type="checkbox" id="oBoth"> Both floors</label><button class="btn" id="walkBtn">Walk in</button></div>
-  <button class="btn primary" id="walkExit" hidden>Exit walkthrough</button>
+  <div class="walkbar" id="walkbar" hidden><button class="btn" id="photoBtn">Take photo</button><button class="btn primary" id="walkExit" hidden>Exit walkthrough</button></div>
+  <div class="photobox" id="photobox" hidden><div class="ph-in"><div id="phStatus">Rendering photo…</div><div class="ph-bar"><i id="phBar"></i></div><img id="phImg" alt="" hidden><div class="row"><span class="grow"></span><button class="btn" id="phClose">Cancel</button><a class="btn primary" id="phSave" download="valleyridge.jpg" hidden>Save photo</a></div></div></div>
   <div class="legend" id="legend" hidden><span class="lg rem"></span>removed<span class="lg add"></span>added<span class="lg miss"></span>in plan, not model<span class="lg extra"></span>in model, not plan</div>
 </main>
 <section id="sheet" class="sheet" hidden>

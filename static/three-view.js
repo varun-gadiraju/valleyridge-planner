@@ -49,7 +49,7 @@ export function show(el, plans, opts = {}) {
     ao = new GTAOPass(scene, camera, 1, 1); ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.6, thickness: 1, scale: 1.1, samples: 16 }); ao.blendIntensity = 0.9; composer.addPass(ao);
     composer.addPass(new OutputPass());
     addEventListener('resize', resize);
-    (function loop(t) { requestAnimationFrame(loop); if (walk.on) stepWalk(t); else controls.update(); if (composer) composer.render(); else renderer.render(scene, camera); })();
+    (function loop(t) { requestAnimationFrame(loop); if (photo.pt) { photoStep(); return; } if (walk.on) stepWalk(t); else controls.update(); if (composer) composer.render(); else renderer.render(scene, camera); })();
     wireWalk(renderer.domElement);
   }
   last = { el, plans, opts };
@@ -274,4 +274,47 @@ function addFinishesAndItems(plan, pres) {
     if (it.kind === 'plant') { group.add(extrude(ring, [], 0, 40, new THREE.MeshStandardMaterial({ color: '#5d7f4a', roughness: 0.9 }))); continue; }
     group.add(extrude(ring, [], z0, z0 + h, mat));
   }
+}
+
+
+// ---------- Take photo: path-traced still of the current view ----------
+// Light is traced bouncing around the rooms (daylight through the windows, the sun, lamp shades), like an
+// architectural renderer. It runs in the browser for a fixed number of passes, then hands back a JPEG.
+const photo = { pt: null, target: 0, done: null, onProgress: null, saved: null, t0: 0, maxMs: 0 };
+function skyTexture() { // equirect sky for a z-up scene: bright sky overhead, warm ground below
+  const W = 256, H = 128, data = new Float32Array(W * H * 4);
+  const zen = new THREE.Color(0x9fc2e8), hor = new THREE.Color(0xf2efe8), gnd = new THREE.Color(0x6f6656), c = new THREE.Color();
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const lat = ((j + 0.5) / H - 0.5) * Math.PI, lon = ((i + 0.5) / W - 0.5) * 2 * Math.PI, up = Math.cos(lat) * Math.sin(lon);
+    if (up >= 0) c.copy(hor).lerp(zen, Math.pow(up, 0.6)); else c.copy(hor).lerp(gnd, Math.min(1, -up * 3));
+    const k = (j * W + i) * 4, I = 1.6; data[k] = c.r * I; data[k + 1] = c.g * I; data[k + 2] = c.b * I; data[k + 3] = 1;
+  }
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true; return t;
+}
+function photoStep() {
+  const pt = photo.pt; pt.renderSample();
+  const frac = Math.min(1, Math.max(pt.samples / photo.target, (performance.now() - photo.t0) / photo.maxMs));
+  photo.onProgress && photo.onProgress(frac);
+  if (frac >= 1) { const url = renderer.domElement.toDataURL('image/jpeg', 0.92); finishPhoto(); photo.done(url); }
+}
+function finishPhoto() {
+  if (!photo.pt) return; const pt = photo.pt; photo.pt = null; try { pt.dispose(); } catch (e) { /* the tracer's own cleanup can trip on parts it never built */ }
+  scene.environment = photo.saved.env; scene.background = photo.saved.bg; renderer.toneMappingExposure = photo.saved.exp; ground.visible = true;
+  resize();
+}
+export function cancelPhoto() { if (photo.pt) { finishPhoto(); photo.done && photo.done(null); } }
+export async function takePhoto(onProgress) {
+  if (photo.pt || !renderer) return null;
+  const { WebGLPathTracer } = await import('/vendor/pathtracer.js');
+  // the path tracer reads scene fields added in newer three.js releases; give every scene neutral defaults
+  for (const k of ['environmentRotation', 'backgroundRotation']) if (!(k in THREE.Scene.prototype)) THREE.Scene.prototype[k] = new THREE.Euler();
+  for (const k of ['environmentIntensity', 'backgroundIntensity']) if (!(k in THREE.Scene.prototype)) THREE.Scene.prototype[k] = 1;
+  photo.saved = { env: scene.environment, bg: scene.background, exp: renderer.toneMappingExposure };
+  const sky = skyTexture(); scene.environment = sky; scene.background = walk.on ? sky : photo.saved.bg;
+  renderer.toneMappingExposure = walk.on ? 1.35 : 0.95;
+  const pt = new WebGLPathTracer(renderer); pt.bounces = walk.on ? 6 : 4; pt.filterGlossyFactor = 0.5; pt.minSamples = 0; pt.renderDelay = 0; pt.fadeDuration = 0; pt.tiles.set(2, 2);
+  pt.setScene(scene, camera);
+  photo.pt = pt; photo.onProgress = onProgress; photo.t0 = performance.now();
+  const coarse = matchMedia('(pointer: coarse)').matches; photo.target = coarse ? 120 : 400; photo.maxMs = coarse ? 30000 : 60000;
+  return new Promise((res) => { photo.done = res; });
 }
