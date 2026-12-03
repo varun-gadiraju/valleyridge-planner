@@ -335,6 +335,7 @@ $('#underlay').oninput = (e) => { overlay = +e.target.value; draw(); };
 // ---------- 3D ----------
 let three = null;
 function selectTab(t) {
+  if (t !== '3d' && three && (three.walking() || $('#walkBtn').textContent === 'Cancel')) three.exitWalk();
   tab = t; for (const [id, k] of [['#tabPlan', 'plan'], ['#tabPres', 'pres'], ['#tabThree', '3d']]) $(id).classList.toggle('on', k === t);
   $('#three').hidden = t !== '3d'; svg.style.display = t === '3d' ? 'none' : ''; $('#markBtn').hidden = t === '3d'; $('#popts').hidden = t !== 'pres'; $('#t3opts').hidden = t !== '3d';
   if (t !== '3d') { setMode(mode); draw(); }
@@ -347,6 +348,7 @@ $('#oCut').onchange = () => show3d();
 $('#oBoth').onchange = () => show3d();
 async function show3d() {
   if (!three) return;
+  if (three.walking && three.walking()) three.exitWalk();
   let plans = [{ plan: PLAN, z: FLOOR === 'f2' ? 0 : 0 }];
   if ($('#oBoth').checked) { const f1 = FLOOR === 'f1' ? PLAN : await api('/api/plan?floor=f1'); const f2 = FLOOR === 'f2' ? PLAN : await api('/api/plan?floor=f2'); plans = [{ plan: f1, z: 0 }, { plan: f2, z: 138 }]; }
   three.show($('#three'), plans, { cutaway: $('#oCut').checked });
@@ -378,3 +380,14 @@ load().then(refreshCheck).then(() => {
 });
 
 window.drawDoor = drawDoor;
+
+// ---------- walkthrough ----------
+const HINT3D = 'Drag to orbit · scroll or pinch to zoom';
+function walkState(st) {
+  $('#walkBtn').textContent = st === 'pick' ? 'Cancel' : 'Walk in';
+  $('#walkBtn').classList.toggle('primary', st === 'pick');
+  $('#walkExit').hidden = st !== 'walk'; $('#t3opts').hidden = st === 'walk' || tab !== '3d';
+  $('#hint').textContent = st === 'pick' ? 'Click a spot on the floor to stand there' : st === 'walk' ? 'Drag to look around · click the floor to move there · scroll to zoom · Esc to exit' : HINT3D;
+}
+$('#walkBtn').onclick = () => { if (!three) return; if ($('#walkBtn').textContent === 'Cancel') three.cancelPick(); else three.startWalk(walkState); };
+$('#walkExit').onclick = () => three && three.exitWalk();
