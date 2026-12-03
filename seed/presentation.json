@@ -758,6 +758,11 @@
    "pattern": "herringbone",
    "color": "#cbbca3"
   },
+  "bath3_shower": {
+   "label": "Calacatta Dolomiti zipper mosaic (FT-05)",
+   "pattern": "mosaic",
+   "color": "#eeece8"
+  },
   "bath5": {
    "label": "Perfit Mosaix Namaste & Thassos marble (FT-07)",
    "by": "Daltile",
@@ -832,6 +837,18 @@
   "black_tile": {
    "label": "Kenridge Ribbon black fluted (shower walls, changed)",
    "color": "#2b2a28"
+  },
+  "teak": {
+   "label": "Teak (outdoor)",
+   "color": "#a8794c"
+  },
+  "cushion": {
+   "label": "Outdoor cushion",
+   "color": "#dcd6cb"
+  },
+  "felt": {
+   "label": "Pool table felt",
+   "color": "#2f5d4a"
   },
   "linen_white": {
    "label": "bedding",
@@ -944,8 +961,7 @@
    "Shower walls: Dolomite marble 3x12, horizontal stack (WT-04, changed)",
    "Countertop: Venus, polished (CT-01)",
    "Vanity: Tidal Wood MW 415",
-   "Mirror: Linaria Arch, gold",
-   "Which A2.1 bath is \"Hallway Bath 3\" is assumed from position"
+   "Mirror: Linaria Arch, gold"
   ],
   "bath_4": [
    "Floor: Indoterra Natural 2x9, herringbone (FT-06)",
@@ -953,8 +969,7 @@
    "Countertop: Venus (CT-01) / Fortress (CT-02) both listed",
    "Vanity: Shiitake SW 9173",
    "Trim: Schluter Rondec greige",
-   "Mirror: Linaria Arch, gold",
-   "Which A2.1 bath is \"Bath 4\" is assumed from position"
+   "Mirror: Linaria Arch, gold"
   ],
   "bath_5": [
    "Floor + shower floor: Perfit Mosaix Namaste & Thassos marble (FT-07)",

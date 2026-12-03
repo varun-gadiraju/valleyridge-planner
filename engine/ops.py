@@ -18,6 +18,8 @@ OP_SCHEMA = {
   'set_door_type': {'door_id': 'door id (see list_doors)', 'type': "'swing' | 'pocket' | 'barn' | 'double'", 'note': 'changes only how that door operates; the opening and walls stay exactly as they are'},
   'replace_item': {'item_id': 'furniture id', 'whole_group': 'optional true: replace the whole set (e.g. both sectional pieces) with this one product', 'name': 'product name', 'url': 'product page', 'width_in': 'number (side to side)', 'depth_in': 'number (front to back)', 'height_in': 'optional number', 'color': 'optional #hex', 'image': 'optional image url', 'price': 'optional text', 'note': 'keeps the exact center and facing of the piece it replaces'},
   'remove_item': {'item_id': 'furniture id (or a list in item_ids)', 'note': 'removes furniture only; built-ins come from the plan'},
+  'set_fixture': {'item_id': 'built-in fixture id (tub, shower, toilet, vanity...)', 'kind': "optional new kind, e.g. 'shower' or 'tub'", 'finish': 'optional finish key for its floor', 'glass': "optional side of the glass/opening: 'n'|'s'|'e'|'w'", 'note': 'changes only that fixture; its footprint and the walls stay the same'},
+  'add_item': {'item': "furniture record: id, kind, poly (or center + r), material, optional back/head", 'note': 'adds furniture only; the layout check must pass'},
   'move_item': {'item_id': 'furniture id', 'to': 'optional [x,y] new center', 'by': 'optional [dx,dy] inches', 'rotate': 'optional 90|180|270'},
 }
 
@@ -116,6 +118,17 @@ def apply_op(model, op):
         if missing: raise ValueError(f'no furniture {sorted(missing)}')
         fl['items'] = [i for i in fl.get('items', []) if i['id'] not in ids]
         fl.setdefault('removed_items', []).extend(sorted(ids))
+    elif kind == 'add_item':
+        it = dict(op['item']); it['layer'] = 'furniture'; it.setdefault('source', 'owner')
+        if any(i['id'] == it['id'] for i in fl.get('items', [])): raise ValueError(f"item {it['id']} already exists")
+        fl.setdefault('items', []).append(it)
+    elif kind == 'set_fixture':
+        it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)
+        if it is None: raise ValueError(f"no item {op['item_id']}")
+        if it.get('layer') != 'fixture': raise ValueError(f"{op['item_id']} is not a built-in fixture")
+        for k in ('kind', 'finish', 'glass'):
+            if op.get(k): it[k] = op[k]
+        if op.get('kind'): it['source'] = 'owner'
     elif kind == 'move_item':
         it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)
         if it is None: raise ValueError(f"no item {op['item_id']}")

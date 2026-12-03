@@ -101,7 +101,7 @@ function finishMaterial(f) {
 }
 function flat(ring, z, mat) { const g = new THREE.ShapeGeometry(shape(ring)); const m = new THREE.Mesh(g, mat); m.position.z = z * S; return m; }
 const HEIGHT = { counter: 36, island: 36, cabinet: 84, bench: 18, shelves_box: 84, shelves: 84, sink: 36.2, fridge: 84, wine: 34, range: 36, washer: 40,
-  fireplace: 54, toilet: 30, tub: 22, shower: 0.6, bed: 24, nightstand: 26, table: 30, rug: 0.4, sofa: 32, armchair: 32, round_table: 18,
+  fireplace: 54, toilet: 30, tub: 22, shower: 0.6, bed: 24, nightstand: 26, table: 30, rug: 0.4, sofa: 32, armchair: 32, round_table: 18, pool_table: 31,
   tv: 34, stool: 30, desk: 30, round_chair: 32, car: 58, plant: 40 };
 function addFinishesAndItems(plan, pres) {
   const F = pres.finishes, RF = pres.room_finish, M = pres.materials;
@@ -124,8 +124,11 @@ function addFinishesAndItems(plan, pres) {
       group.add(extrude(ring, [], 34.5, 36, new THREE.MeshStandardMaterial({ color, roughness: 0.4 })));
       continue;
     }
+    if (it.kind === 'pool_table') { group.add(extrude(ring, [], 0, 31, new THREE.MeshStandardMaterial({ color: (M.walnut || {}).color || '#5a3d2b', roughness: 0.6 })));
+      const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), a = Math.min(...xs) + 6, b = Math.max(...xs) - 6, c = Math.min(...ys) + 6, d = Math.max(...ys) - 6;
+      group.add(flat([[a, c], [b, c], [b, d], [a, d]], 31.1, new THREE.MeshStandardMaterial({ color: (M.felt || {}).color || '#2f5d4a', roughness: 0.95 }))); continue; }
     if (it.kind === 'bed') { group.add(extrude(ring, [], 0, 24, mat)); continue; }
-    if (it.kind === 'shower') { group.add(flat(ring, 0.6, finishMaterial(F.penny))); continue; }
+    if (it.kind === 'shower') { group.add(flat(ring, 0.6, finishMaterial(F[it.finish] || F.penny))); continue; }
     if (it.kind === 'plant') { group.add(extrude(ring, [], 0, 40, new THREE.MeshStandardMaterial({ color: '#5d7f4a', roughness: 0.9 }))); continue; }
     group.add(extrude(ring, [], z0, z0 + h, mat));
   }

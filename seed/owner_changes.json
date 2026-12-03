@@ -123,5 +123,273 @@
     "name": "Front porch"
    }
   ]
+ },
+ {
+  "id": "upstairs-stand-up-showers",
+  "floor": "f2",
+  "reason": "Owner: Hall bath 3 and Bath 5 have stand-up showers, not tubs (stamped A2.1 draws tubs; spec sheet lists shower tile for both). Bath 4 (kids') keeps the tub.",
+  "region": [
+   [
+    140,
+    25
+   ],
+   [
+    282,
+    25
+   ],
+   [
+    282,
+    560
+   ],
+   [
+    140,
+    560
+   ]
+  ],
+  "ops": [
+   {
+    "op": "set_fixture",
+    "floor": "f2",
+    "item_id": "b3_tub",
+    "kind": "shower",
+    "finish": "bath3_shower",
+    "glass": "s"
+   },
+   {
+    "op": "set_fixture",
+    "floor": "f2",
+    "item_id": "b5_tub",
+    "kind": "shower",
+    "finish": "bath5",
+    "glass": "n"
+   }
+  ]
+ },
+ {
+  "id": "loft-pool-table",
+  "floor": "f2",
+  "reason": "Owner: the middle room upstairs is the loft (A2.1 labels it Family Rm). It gets a pool table and no other furniture for now.",
+  "region": [
+   [
+    190,
+    240
+   ],
+   [
+    442,
+    240
+   ],
+   [
+    442,
+    412
+   ],
+   [
+    190,
+    412
+   ]
+  ],
+  "ops": [
+   {
+    "op": "set_room",
+    "floor": "f2",
+    "room_id": "family_room",
+    "name": "Loft"
+   },
+   {
+    "op": "remove_item",
+    "floor": "f2",
+    "item_ids": [
+     "rug_fr",
+     "fr_sofa",
+     "fr_coffee",
+     "fr_chair",
+     "fr_tv"
+    ]
+   },
+   {
+    "op": "add_item",
+    "floor": "f2",
+    "item": {
+     "id": "loft_pool",
+     "kind": "pool_table",
+     "material": "felt",
+     "poly": [
+      [
+       266,
+       299
+      ],
+      [
+       366,
+       299
+      ],
+      [
+       366,
+       355
+      ],
+      [
+       266,
+       355
+      ]
+     ],
+     "label": null,
+     "source": "owner: pool table (8 ft stand-in, 100x56)"
+    }
+   }
+  ]
+ },
+ {
+  "id": "patio-furniture",
+  "floor": "f2",
+  "reason": "Owner: the uncovered patio gets patio furniture (placeholder pieces: outdoor sofa, two lounge chairs, coffee table, dining table for four).",
+  "region": [
+   [
+    0,
+    250
+   ],
+   [
+    143,
+    250
+   ],
+   [
+    143,
+    490
+   ],
+   [
+    0,
+    490
+   ]
+  ],
+  "ops": [
+   {
+    "op": "add_item",
+    "floor": "f2",
+    "item": {
+     "id": "pt_sofa",
+     "kind": "sofa",
+     "material": "cushion",
+     "poly": [
+      [
+       10,
+       290
+      ],
+      [
+       44,
+       290
+      ],
+      [
+       44,
+       374
+      ],
+      [
+       10,
+       374
+      ]
+     ],
+     "back": "w",
+     "label": null
+    }
+   },
+   {
+    "op": "add_item",
+    "floor": "f2",
+    "item": {
+     "id": "pt_coffee",
+     "kind": "round_table",
+     "material": "teak",
+     "center": [
+      70,
+      332
+     ],
+     "r": 14,
+     "label": null
+    }
+   },
+   {
+    "op": "add_item",
+    "floor": "f2",
+    "item": {
+     "id": "pt_chair1",
+     "kind": "armchair",
+     "material": "cushion",
+     "poly": [
+      [
+       96,
+       286
+      ],
+      [
+       126,
+       286
+      ],
+      [
+       126,
+       314
+      ],
+      [
+       96,
+       314
+      ]
+     ],
+     "back": "e",
+     "label": null
+    }
+   },
+   {
+    "op": "add_item",
+    "floor": "f2",
+    "item": {
+     "id": "pt_chair2",
+     "kind": "armchair",
+     "material": "cushion",
+     "poly": [
+      [
+       96,
+       350
+      ],
+      [
+       126,
+       350
+      ],
+      [
+       126,
+       378
+      ],
+      [
+       96,
+       378
+      ]
+     ],
+     "back": "e",
+     "label": null
+    }
+   },
+   {
+    "op": "add_item",
+    "floor": "f2",
+    "item": {
+     "id": "pt_dining",
+     "kind": "table",
+     "seats": 4,
+     "material": "teak",
+     "poly": [
+      [
+       50,
+       418
+      ],
+      [
+       90,
+       418
+      ],
+      [
+       90,
+       458
+      ],
+      [
+       50,
+       458
+      ]
+     ],
+     "label": null
+    }
+   }
+  ]
  }
 ]

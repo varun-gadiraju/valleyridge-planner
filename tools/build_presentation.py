@@ -13,6 +13,7 @@ F = {
  'epoxy':     {'label': 'Epoxy floor (owner)', 'pattern': 'epoxy', 'color': '#c9cbcd'},
  'bath3':     {'label': 'Cemento Rasato Bianco 24x48, 1/3 running bond (FT-01)', 'by': 'Arizona Tile', 'pattern': 'bond', 'color': '#e7e4de'},
  'bath4':     {'label': 'Indoterra Natural 2x9 herringbone (FT-06)', 'by': 'Daltile', 'pattern': 'herringbone', 'color': '#cbbca3'},
+ 'bath3_shower': {'label': 'Calacatta Dolomiti zipper mosaic (FT-05)', 'pattern': 'mosaic', 'color': '#eeece8'},
  'bath5':     {'label': 'Perfit Mosaix Namaste & Thassos marble (FT-07)', 'by': 'Daltile', 'pattern': 'mosaic', 'color': '#efeeeb'},
  'patio':     {'label': 'Concrete (not in spec sheet; assumed like the porch)', 'pattern': 'concrete', 'color': '#d3d1cc', 'standin': True},
 }
@@ -61,8 +62,8 @@ SPECS = {  # what the room panel lists, straight from the sheet
  'mudroom': ['Floor: Leona 12x12 checkerboard, Marfil + Amani Bronze, diagonal (changed)', 'Drop zone accent wall: walnut tambour T424', 'Cabinets: Pearly White SW 7009'],
  'laundry': ['Floor: same as mudroom (owner)'],
  'bath': ['Floor: Momenti Mosaic Puzzle Avorio (FT-02)', 'Countertop: Fortress honed, large mitered edge', 'Vanity: Tidal Wood MW 415', 'Wallpaper: Brentano Alchemy, Chateau', 'Mirror: Brooks Walnut 36x24'],
- 'bath_3': ['Floor: Cemento Rasato Bianco 24x48, 1/3 running bond (FT-01)', 'Shower floor: Calacatta Dolomiti zipper mosaic (FT-05)', 'Shower walls: Dolomite marble 3x12, horizontal stack (WT-04, changed)', 'Countertop: Venus, polished (CT-01)', 'Vanity: Tidal Wood MW 415', 'Mirror: Linaria Arch, gold', 'Which A2.1 bath is "Hallway Bath 3" is assumed from position'],
- 'bath_4': ['Floor: Indoterra Natural 2x9, herringbone (FT-06)', 'Tub surround: Zia Zellige Tidepool Trapezoid (WT-05, changed)', 'Countertop: Venus (CT-01) / Fortress (CT-02) both listed', 'Vanity: Shiitake SW 9173', 'Trim: Schluter Rondec greige', 'Mirror: Linaria Arch, gold', 'Which A2.1 bath is "Bath 4" is assumed from position'],
+ 'bath_3': ['Floor: Cemento Rasato Bianco 24x48, 1/3 running bond (FT-01)', 'Shower floor: Calacatta Dolomiti zipper mosaic (FT-05)', 'Shower walls: Dolomite marble 3x12, horizontal stack (WT-04, changed)', 'Countertop: Venus, polished (CT-01)', 'Vanity: Tidal Wood MW 415', 'Mirror: Linaria Arch, gold'],
+ 'bath_4': ['Floor: Indoterra Natural 2x9, herringbone (FT-06)', 'Tub surround: Zia Zellige Tidepool Trapezoid (WT-05, changed)', 'Countertop: Venus (CT-01) / Fortress (CT-02) both listed', 'Vanity: Shiitake SW 9173', 'Trim: Schluter Rondec greige', 'Mirror: Linaria Arch, gold'],
  'bath_5': ['Floor + shower floor: Perfit Mosaix Namaste & Thassos marble (FT-07)', 'Shower walls: Zellige Neo Gesso 3x12, vertical stack (WT-06)', 'Countertop: Venus, same as other upstairs baths (changed)', 'Vanity: Balanced Beige SW 7307 (changed, lighter)', 'Mirror: Refreshingly Rectangular, gold (changed)'],
  'master_bathroom': ['Floor: Dorica greige 24x48, 1/3 running bond (FT-03)', 'Shower floor: Fortune penny rounds (FT-04)', 'Shower walls + tub ledge: Kenridge Ribbon black fluted 24x48 (changed)', 'Countertop: Fortress honed', 'Vanity: Iron Ore SW 7069', 'Trim: Schluter Rondec graphite', 'Chandelier: Matthews, brass + linen, over tub', 'Mirrors: Colca black, 38x24 (2)'],
 }
@@ -153,7 +154,7 @@ items_f2 = [
  R('fr_chair', 356, 312, 386, 342, 'armchair', 'leather', 'furniture', source='placeholder', back='e'),
  R('fr_tv', 290, 396, 345, 399, 'tv', 'tv', 'furniture', 'TV', source='placeholder', tall=True),
 ]
-M.update({'linen_white': {'label': 'bedding', 'color': '#f4f1ec'}, 'rug': {'label': 'rug', 'color': '#ebe5d9'}, 'sofa': {'label': 'sofa', 'color': '#e7e1d6'},
+M.update({'teak': {'label': 'Teak (outdoor)', 'color': '#a8794c'}, 'cushion': {'label': 'Outdoor cushion', 'color': '#dcd6cb'}, 'felt': {'label': 'Pool table felt', 'color': '#2f5d4a'}, 'linen_white': {'label': 'bedding', 'color': '#f4f1ec'}, 'rug': {'label': 'rug', 'color': '#ebe5d9'}, 'sofa': {'label': 'sofa', 'color': '#e7e1d6'},
           'leather': {'label': 'leather chair', 'color': '#9a6a45'}, 'tv': {'label': 'TV', 'color': '#222'}, 'plant': {'label': 'plant', 'color': '#5d7f4a'},
           'car_dark': {'label': 'car', 'color': '#3b3d40'}, 'car_light': {'label': 'car', 'color': '#e9eaeb'}})
 json.dump({'version': 6, 'items_f2': items_f2, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)

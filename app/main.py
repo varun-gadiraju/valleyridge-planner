@@ -68,7 +68,9 @@ def _migrate_second_floor():
     changed = []
     P = m.setdefault('presentation', {})
     for k in ('finishes', 'materials', 'room_finish', 'room_specs', 'floor_areas', 'label_at'):
-        cur = P.setdefault(k, {}); new = {kk: vv for kk, vv in pres.get(k, {}).items() if kk not in cur}
+        cur = P.setdefault(k, {})
+        # spec-sheet text is never edited in the app, so it always follows the seed; everything else only gains new keys
+        new = {kk: vv for kk, vv in pres.get(k, {}).items() if kk not in cur or (k == 'room_specs' and cur[kk] != vv)}
         if new: cur.update(new); changed.append(k)
     if not any(f['id'] == 'f2' for f in m['floors']):
         f2 = json.load(open(os.path.join(ROOT, 'seed', 'floor_f2.json')))
@@ -95,14 +97,14 @@ def _apply_owner_changes():
             new = apply_ops(m, ch['ops'])
         except Exception as e:
             print('owner change skipped', ch['id'], e); continue
-        g = check_scope(m, new, ch['ops'], ch['region'])
+        g = check_scope(m, new, ch['ops'], ch['region'], ch.get('floor', 'f1'))
         if not g['ok']: print('owner change rejected by guard', ch['id'], g['violations']); continue
-        lines = json.load(open(os.path.join(ROOT, 'seed', 'stamped_wall_lines.json')))
-        b = check(m, lines, 'f1', ch['region']); a = check(new, lines, 'f1', ch['region'])
+        lines = stamped_lines(); fid = ch.get('floor', 'f1')
+        b = check(m, lines, fid, ch['region']); a = check(new, lines, fid, ch['region'])
         if len(a['missing']) + len(a['extra']) > len(b['missing']) + len(b['extra']):
-            _floor(new).setdefault('deviations', []).append({'region': ch['region'], 'reason': ch['reason'], 'approved_by': 'owner'})
+            _floor(new, fid).setdefault('deviations', []).append({'region': ch['region'], 'reason': ch['reason'], 'approved_by': 'owner'})
         new['applied_changes'] = m.get('applied_changes', []) + [ch['id']]
-        full = check(new, lines, 'f1')
+        full = check(new, lines, fid)
         store.add_version(new, v['id'], 'owner', ch['reason'], ch['ops'], {'missing': len(full['missing']), 'extra': len(full['extra'])})
 _apply_owner_changes()
 WORKFLOW = os.environ.get('WORKFLOW_SLUG')  # e.g. "vrp-workflows"

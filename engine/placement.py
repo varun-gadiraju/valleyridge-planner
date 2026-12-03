@@ -24,7 +24,7 @@ def check(model, fid='f1'):
     W = walls_geom(fl)
     swings = [(d.get('tag') or d['id'], swing(d)) for d in fl['doors'] if d.get('type', 'swing') in ('swing', 'double')]
     glass = [LineString([w['a'], w['b']]) for w in fl['windows']]
-    site = unary_union([outline_geom(fl)] + [poly(r) for r in fl.get('deck', [])]).buffer(2)
+    site = unary_union([outline_geom(fl)] + [poly(r) for r in fl.get('deck', [])] + [poly(x['poly']) for x in fl.get('exterior_areas', [])]).buffer(2)
     out = []
     solid = [(i, item_geom(i).buffer(-0.5)) for i in fl.get('items', []) if i.get('kind') != 'rug' and i.get('layer') in ('furniture', 'builtin', 'fixture')]
     for it in fl.get('items', []):

@@ -41,7 +41,7 @@ function defs(svg, pres) {
   el('feDropShadow', { dx: 0.6, dy: 0.9, stdDeviation: 0.9, 'flood-color': '#000', 'flood-opacity': 0.22 }, sh);
 }
 
-const finishFill = (key) => ({ bath3: 'url(#f-bond3)', bath4: 'url(#f-herringbone)', bath5: 'url(#f-mosaic5)', patio: 'url(#f-concrete)', wood: 'url(#f-plank)', checker: 'url(#f-checker)', powder: 'url(#f-mosaic)', primary: 'url(#f-bond)', penny: 'url(#f-penny)', concrete: 'url(#f-concrete)', epoxy: 'url(#f-epoxy)' }[key] || '#eee');
+const finishFill = (key) => ({ bath3: 'url(#f-bond3)', bath3_shower: 'url(#f-mosaic)', bath4: 'url(#f-herringbone)', bath5: 'url(#f-mosaic5)', patio: 'url(#f-concrete)', wood: 'url(#f-plank)', checker: 'url(#f-checker)', powder: 'url(#f-mosaic)', primary: 'url(#f-bond)', penny: 'url(#f-penny)', concrete: 'url(#f-concrete)', epoxy: 'url(#f-epoxy)' }[key] || '#eee');
 
 function item(g, it, M) {
   const mat = M[it.material] || { color: '#ccc' }, c = mat.color, k = it.kind;
@@ -69,7 +69,9 @@ function item(g, it, M) {
     case 'toilet': { const n = it.tank === 'n', tank = n ? [x0 + 1, y1 - 7, w - 2, 7] : [x0 + 1, y0, w - 2, 7]; R(...tank, { rx: 1.5, fill: '#fff', stroke: '#9a9a96', 'stroke-width': 0.6, filter: 'url(#soft)' });
       el('ellipse', { cx: (x0 + x1) / 2, cy: -(n ? y0 + (h - 7) / 2 : y0 + 7 + (h - 7) / 2), rx: w * 0.4, ry: (h - 7) * 0.48, fill: '#fff', stroke: '#9a9a96', 'stroke-width': 0.6 }, g); break; }
     case 'tub': R(x0, y0, w, h, { rx: Math.min(w, h) * 0.45, fill: '#fff', stroke: '#9a9a96', 'stroke-width': 0.7, filter: 'url(#soft)' }); R(x0 + 3, y0 + 3, w - 6, h - 6, { rx: Math.min(w, h) * 0.38, fill: '#f3f4f4', stroke: '#c9c9c5', 'stroke-width': 0.5 }); break;
-    case 'shower': R(x0, y0, w, h, { fill: 'url(#f-penny)', stroke: M[it.walls]?.color || '#333', 'stroke-width': 2.4 }); el('line', { x1: x0, y1: -y1, x2: x1, y2: -y1, stroke: '#9cc0d6', 'stroke-width': 1.2 }, g); el('circle', { cx: (x0 + x1) / 2, cy: -(y0 + y1) / 2, r: 1.4, fill: '#888' }, g); break;
+    case 'shower': { R(x0, y0, w, h, { fill: it.finish ? finishFill(it.finish) : 'url(#f-penny)', stroke: M[it.walls]?.color || '#333', 'stroke-width': 2.4 });
+      const gl = { n: [x0, y1, x1, y1], s: [x0, y0, x1, y0], e: [x1, y0, x1, y1], w: [x0, y0, x0, y1] }[it.glass || 'n'];
+      el('line', { x1: gl[0], y1: -gl[1], x2: gl[2], y2: -gl[3], stroke: '#9cc0d6', 'stroke-width': 1.2 }, g); } el('circle', { cx: (x0 + x1) / 2, cy: -(y0 + y1) / 2, r: 1.4, fill: '#888' }, g); break;
     case 'bed': { const head = it.head || 's'; R(x0, y0, w, h, { rx: 2, fill: '#f6f3ee', stroke: '#b5aea2', 'stroke-width': 0.7, filter: 'url(#soft)' });
       const hy = head === 's' ? y0 : y1 - 8; R(x0, hy, w, 3, { fill: '#a99c8a' });
       const py = head === 's' ? y0 + 4 : y1 - 18; R(x0 + 5, py, w / 2 - 8, 13, { rx: 3, fill: '#fff', stroke: '#c9c2b7', 'stroke-width': 0.5 }); R(x0 + w / 2 + 3, py, w / 2 - 8, 13, { rx: 3, fill: '#fff', stroke: '#c9c2b7', 'stroke-width': 0.5 });
@@ -78,6 +80,9 @@ function item(g, it, M) {
     case 'table': { const seats = it.seats || 6, per = Math.floor((seats - 2) / 2); const ch = (cx, cy) => R(cx - 8, cy - 8, 16, 16, { rx: 4, fill: '#d9c9ae', stroke: '#9c8a6c', 'stroke-width': 0.5, filter: 'url(#soft)' });
       for (let i = 0; i < per; i++) { const yy = y0 + h * (i + 0.5) / per; ch(x0 - 9, yy); ch(x1 + 9, yy); } ch((x0 + x1) / 2, y0 - 9); ch((x0 + x1) / 2, y1 + 9);
       R(x0, y0, w, h, { rx: 1.5, fill: c, stroke: shade(c, -0.3), 'stroke-width': 0.6, filter: 'url(#soft)' }); break; }
+    case 'pool_table': { R(x0, y0, w, h, { rx: 2, fill: (M.walnut || {}).color || '#5a3d2b', filter: 'url(#soft)' }); R(x0 + 6, y0 + 6, w - 12, h - 12, { fill: (M.felt || {}).color || '#2f5d4a' });
+      for (const [px, py] of [[x0 + 6, y0 + 6], [x1 - 6, y0 + 6], [x0 + 6, y1 - 6], [x1 - 6, y1 - 6], [(x0 + x1) / 2, y0 + 5], [(x0 + x1) / 2, y1 - 5]]) el('circle', { cx: px, cy: -py, r: 2.2, fill: '#1d1d1b' }, g);
+      el('circle', { cx: x0 + w * 0.25, cy: -(y0 + y1) / 2, r: 1.2, fill: '#fff' }, g); break; }
     case 'rug': R(x0, y0, w, h, { fill: c, stroke: shade(c, -0.1), 'stroke-width': 1.2, opacity: 0.95 }); R(x0 + 4, y0 + 4, w - 8, h - 8, { fill: 'none', stroke: shade(c, -0.08), 'stroke-width': 0.6 }); break;
     case 'sofa': case 'armchair': { const b = it.back || 'n', t = k === 'sofa' ? 9 : 7; R(x0, y0, w, h, { rx: 3, fill: c, stroke: shade(c, -0.25), 'stroke-width': 0.6, filter: 'url(#soft)' });
       const back = { n: [x0, y1 - t, w, t], s: [x0, y0, w, t], e: [x1 - t, y0, t, h], w: [x0, y0, t, h] }[b]; R(...back, { rx: 2.5, fill: shade(c, -0.08) });
