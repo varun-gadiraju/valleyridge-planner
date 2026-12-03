@@ -1,8 +1,13 @@
 // Simple 3D massing of the current model: walls extruded to the ceiling, window bands as glass, neutral materials.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-let renderer, scene, camera, controls, group, host, walkLight, headLamp;
+let renderer, scene, camera, controls, group, host, walkLight, headLamp, sun, ground, composer, ao;
 const S = 0.0254; // inches -> meters
 
 function shape(ring, holes = []) {
@@ -21,18 +26,29 @@ export function show(el, plans, opts = {}) {
   host = el;
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
+    // camera-like color response and soft shadows
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82; renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     el.appendChild(renderer.domElement);
     scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4f3f0);
     camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500); camera.up.set(0, 0, 1);
     controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b4a8, 1.1));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-20, -30, 40); scene.add(sun);
+    // soft light from every direction (an interior environment map) gives the gentle shading and faint reflections of a real room
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; scene.environmentIntensity = 0.32;
+    scene.add(new THREE.HemisphereLight(0xf3f6ff, 0x9c907c, 0.2));
+    sun = new THREE.DirectionalLight(0xfff1dc, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
+    scene.add(sun); scene.add(sun.target);
+    ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xcfcab9, roughness: 1 })); ground.position.z = -8 * S; ground.receiveShadow = true; scene.add(ground);
     // indoors the sun can't reach under the ceilings: a soft light that travels with the viewer keeps rooms bright
     walkLight = new THREE.AmbientLight(0xffffff, 0); scene.add(walkLight);
     headLamp = new THREE.PointLight(0xfff6ea, 0, 0, 0); camera.add(headLamp); scene.add(camera);
+    // ambient occlusion: the soft darkening where walls meet floors and furniture meets the ground
+    composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+    ao = new GTAOPass(scene, camera, 1, 1); ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.6, thickness: 1, scale: 1.1, samples: 16 }); ao.blendIntensity = 0.9; composer.addPass(ao);
+    composer.addPass(new OutputPass());
     addEventListener('resize', resize);
-    (function loop(t) { requestAnimationFrame(loop); if (walk.on) stepWalk(t); else controls.update(); renderer.render(scene, camera); })();
+    (function loop(t) { requestAnimationFrame(loop); if (walk.on) stepWalk(t); else controls.update(); if (composer) composer.render(); else renderer.render(scene, camera); })();
     wireWalk(renderer.domElement);
   }
   last = { el, plans, opts };
@@ -44,10 +60,17 @@ export function show(el, plans, opts = {}) {
   }
   const all = plans.map((p) => p.plan.bounds);
   const bx = [Math.min(...all.map((b) => b[0])), Math.min(...all.map((b) => b[1])), Math.max(...all.map((b) => b[2])), Math.max(...all.map((b) => b[3]))];
-  if (!opts.walk) frame(bx, Math.max(...plans.map((p) => p.z)));
+  if (!opts.walk) frame(bx, Math.max(...plans.map((p) => p.z))); else aimSun(bx);
+  scene.background = new THREE.Color(opts.walk ? 0xdfe9f1 : 0xf4f3f0);
+  root.traverse((o) => { if (o.isMesh) { const glass = o.material?.transparent; o.castShadow = !glass && !o.userData.flat; o.receiveShadow = true; } });
   resize();
 }
 let root = null, last = null;
+function aimSun(b) { // afternoon sun from the south-west, its shadow box sized to the house
+  const [x0, y0, x1, y1] = b; const cx = (x0 + x1) / 2 * S, cy = (y0 + y1) / 2 * S, span = Math.max(x1 - x0, y1 - y0) * S;
+  sun.target.position.set(cx, cy, 0); sun.position.set(cx - span * 0.6, cy - span * 0.8, span * 0.9);
+  const c = sun.shadow.camera; c.left = c.bottom = -span * 0.85; c.right = c.top = span * 0.85; c.near = 0.5; c.far = span * 3; c.updateProjectionMatrix();
+}
 
 // ---------- walkthrough: click a spot on the floor, stand there at eye level, drag to look around ----------
 // No free walking: click another spot on the floor to glide there (like a house tour). Exit returns to the orbit view.
@@ -86,7 +109,7 @@ function enterAt(pt) {
   const b = last.plans[0].plan.bounds, mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2;
   walk.yaw = Math.hypot(mx - pt.x, my - pt.y) > 24 ? Math.atan2(my - pt.y, mx - pt.x) : Math.PI / 2; walk.pitch = -0.08;
   walk.pos = pt; walk.to = null; camera.fov = 70; camera.updateProjectionMatrix();
-  walkLight.intensity = 0.6; headLamp.intensity = 0.6;
+  walkLight.intensity = 0.12; headLamp.intensity = 0.35;
   show(last.el, last.plans, { ...last.opts, walk: true });
   walk.onState('walk');
 }
@@ -122,13 +145,14 @@ function wireWalk(dom) {
 }
 function frame(b, topZ) {
   const [x0, y0, x1, y1] = b; const cx = (x0 + x1) / 2 * S, cy = (y0 + y1) / 2 * S, span = Math.max(x1 - x0, y1 - y0) * S;
+  aimSun(b);
   controls.target.set(cx, cy, 1.2 + topZ * S); camera.position.set(cx - span * 0.55, cy - span * 0.9, span * 0.85 + topZ * S);
 }
 function buildFloor(plan, opts, upper) {
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.95 }); // matte white paint
   const floorMat = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 1 });
   const extMat = new THREE.MeshStandardMaterial({ color: 0xd6d3cb, roughness: 1 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x9cc3dd, transparent: true, opacity: 0.45, roughness: 0.1 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xd9e6ee, transparent: true, opacity: opts.walk ? 0.14 : 0.3, roughness: 0.04, metalness: 0, envMapIntensity: 2, depthWrite: false });
   const H = opts.cutaway && !opts.walk ? 48 : (plan.ceiling_in || 120);
   const pres = plan.presentation;
   if (pres) addFinishesAndItems(plan, pres); else {
@@ -137,8 +161,7 @@ function buildFloor(plan, opts, upper) {
   }
   for (const w of plan.walls) {
     const m = extrude(w.ring, w.holes, 0, H, wallMat); m.userData.wall = true; group.add(m);
-    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), new THREE.LineBasicMaterial({ color: 0x9a988f }));
-    e.position.copy(m.position); group.add(e);
+    if (!opts.walk) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), new THREE.LineBasicMaterial({ color: 0xb9b6ad, transparent: true, opacity: 0.6 })); e.position.copy(m.position); group.add(e); }
   }
   for (const w of plan.windows) {
     const [a, b] = [w.a, w.b]; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, n = [-dy / L * 4, dx / L * 4];
@@ -148,36 +171,62 @@ function buildFloor(plan, opts, upper) {
   if (opts.walk) { const ceil = new THREE.MeshBasicMaterial({ color: 0xeeece7, side: THREE.DoubleSide }); for (const r of plan.outline) { const c = flat(r, H, ceil); c.userData.wall = true; group.add(c); } }
   if (upper) for (const r of plan.outline) group.add(extrude(r, [], -18, -0.2, new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 1 })));
 }
-function resize() { if (!renderer || !host) return; const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); }
+function resize() { if (!renderer || !host) return; const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height); if (composer) composer.setSize(r.width, r.height); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix(); }
 
 // ---------- finishes + furniture (same data as the Presentation view) ----------
 const texCache = {};
 function plankTexture(color, vertical) {
   const key = color + vertical; if (texCache[key]) return texCache[key];
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
-  const base = new THREE.Color(color);
-  // 7.5" x 74.8" planks; the canvas tile covers 30" x 150"
-  g.fillStyle = '#' + base.getHexString(); g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 4; i++) for (let k = -1; k < 3; k++) {
-    const t = base.clone().offsetHSL(0, 0, [0, -0.03, 0.035, -0.015][(i + k + 4) % 4]); g.fillStyle = '#' + t.getHexString();
-    const y0 = ((k * 74.8 + [0, 37, 18, 56][i]) / 150) * 256; g.fillRect(i * 64, y0, 64, 74.8 / 150 * 256);
-    g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1; g.strokeRect(i * 64, y0, 64, 74.8 / 150 * 256);
+  // 7.5" wide planks of random lengths with wood grain; one texture tile covers 60" x 240"
+  const W = 512, Hh = 2048, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
+  const base = new THREE.Color(color), cols = 8, pw = W / cols, ppi = Hh / 240;
+  for (let i = 0; i < cols; i++) {
+    let y = -Math.random() * 60 * ppi;
+    while (y < Hh) {
+      const L = (36 + Math.random() * 48) * ppi, tone = base.clone().offsetHSL((Math.random() - 0.5) * 0.015, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.09);
+      g.fillStyle = '#' + tone.getHexString(); g.fillRect(i * pw, y, pw, L);
+      for (let k = 0; k < 14; k++) { // grain streaks along the plank
+        g.strokeStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,220'},${0.04 + Math.random() * 0.07})`; g.lineWidth = 0.6 + Math.random() * 1.6;
+        const x = i * pw + Math.random() * pw; g.beginPath(); g.moveTo(x, y); for (let yy = y; yy < y + L; yy += 30) g.lineTo(x + Math.sin(yy * 0.01 + k) * 2.5, yy); g.stroke(); }
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(i * pw, y, pw, 1.5); y += L;
+    }
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(i * pw, 0, 1.2, Hh);
   }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
-  const w = 30 * S, h = 150 * S; t.repeat.set(vertical ? 1 / w : 1 / h, vertical ? 1 / h : 1 / w); if (!vertical) t.rotation = Math.PI / 2;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const w = 60 * S, h = 240 * S; t.repeat.set(vertical ? 1 / w : 1 / h, vertical ? 1 / h : 1 / w); if (!vertical) t.rotation = Math.PI / 2;
   return (texCache[key] = t);
 }
 function finishMaterial(f) {
-  if (!f) return new THREE.MeshStandardMaterial({ color: 0xdddddd });
-  if (f.pattern === 'plank') return new THREE.MeshStandardMaterial({ map: plankTexture(f.color, f.direction === 'vertical'), roughness: 0.8 });
-  if (f.pattern === 'checker') {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = f.color; g.fillRect(0, 0, 64, 64); g.fillStyle = f.color2; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / (24 * S), 1 / (24 * S)); t.rotation = Math.PI / 4; t.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 });
-  }
-  return new THREE.MeshStandardMaterial({ color: f.color, roughness: f.pattern === 'epoxy' ? 0.35 : 0.85 });
+  if (!f) return new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.9 });
+  const key = JSON.stringify(f); if (matCache[key]) return matCache[key];
+  const R = { plank: 0.55, checker: 0.45, bond: 0.6, herringbone: 0.6, mosaic: 0.35, penny: 0.35, concrete: 0.85, epoxy: 0.3, quartzite: 0.25 }[f.pattern] ?? 0.8;
+  const map = f.pattern === 'plank' ? plankTexture(f.color, f.direction === 'vertical') : tileTexture(f);
+  return (matCache[key] = new THREE.MeshStandardMaterial({ map, color: map ? (f.pattern === 'plank' ? 0xa8a8a8 : 0xf0f0f0) : f.color, roughness: R, envMapIntensity: 0.9 }));
 }
-function flat(ring, z, mat) { const g = new THREE.ShapeGeometry(shape(ring)); const m = new THREE.Mesh(g, mat); m.position.z = z * S; return m; }
+const matCache = {};
+// Tile and stone textures drawn in code from the spec-sheet colors and layouts. `size` is the inches one texture tile covers.
+function tileTexture(f) {
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const base = new THREE.Color(f.color), hex = (col) => '#' + col.getHexString(), vary = (amt) => hex(base.clone().offsetHSL(0, 0, (Math.random() - 0.5) * amt));
+  const grout = hex(base.clone().offsetHSL(0, -0.05, -0.12)); let size = 24, rot = 0;
+  g.fillStyle = hex(base); g.fillRect(0, 0, N, N);
+  const tile = (x, y, w, h, amt = 0.05) => { g.fillStyle = grout; g.fillRect(x, y, w, h); g.fillStyle = vary(amt); g.fillRect(x + 1, y + 1, w - 2, h - 2); };
+  if (f.pattern === 'checker') { size = 24; rot = Math.PI / 4; const q = N / 2; tile(0, 0, q, q, 0.03); tile(q, q, q, q, 0.03); g.fillStyle = f.color2 || '#333'; g.fillRect(q + 1, 1, q - 2, q - 2); g.fillRect(1, q + 1, q - 2, q - 2); g.strokeStyle = grout; g.strokeRect(q, 0, q, q); g.strokeRect(0, q, q, q); }
+  else if (f.pattern === 'bond') { size = 48; const tw = N / 2, th = N / 4; for (let r = 0; r < 4; r++) for (let k = -1; k < 3; k++) tile(k * tw + (r * tw / 3) % tw, r * th, tw, th, 0.04); }
+  else if (f.pattern === 'herringbone') { size = 18; const u = N / 8; g.fillStyle = grout; g.fillRect(0, 0, N, N);
+    for (let i = -10; i < 20; i++) for (let j = -10; j < 20; j++) { const x = (i + j) * u, y = (j - i) * u; g.fillStyle = vary(0.08); g.fillRect(x + 1, y + 1, u * 4.5 - 2, u - 2); g.fillStyle = vary(0.08); g.fillRect(x + u * 4.5 - u + 1, y + u + 1, u - 2, u * 4.5 - 2); }
+    rot = Math.PI / 4; }
+  else if (f.pattern === 'mosaic') { size = 12; const n = 6, u = N / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) tile(i * u, j * u, u, u, 0.07); }
+  else if (f.pattern === 'penny') { size = 6; const n = 8, u = N / n; g.fillStyle = grout; g.fillRect(0, 0, N, N); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = vary(0.08); g.beginPath(); g.arc(i * u + u / 2 + (j % 2) * u / 2, j * u + u / 2, u * 0.45, 0, 7); g.fill(); } }
+  else if (f.pattern === 'concrete' || f.pattern === 'epoxy' || f.pattern === 'quartzite') { size = f.pattern === 'concrete' ? 60 : 36;
+    for (let i = 0; i < 9000; i++) { g.fillStyle = vary(f.pattern === 'epoxy' ? 0.18 : 0.08); g.globalAlpha = 0.35; const r = Math.random() * (f.pattern === 'epoxy' ? 1.6 : 3); g.fillRect(Math.random() * N, Math.random() * N, r, r); }
+    if (f.pattern === 'quartzite') { g.globalAlpha = 0.25; g.strokeStyle = hex(base.clone().offsetHSL(0, 0, -0.25)); g.lineWidth = 1.5; for (let k = 0; k < 6; k++) { g.beginPath(); let x = Math.random() * N, y = 0; g.moveTo(x, y); while (y < N) { x += (Math.random() - 0.5) * 30; y += 20; g.lineTo(x, y); } g.stroke(); } }
+    g.globalAlpha = 1; }
+  else return null;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.repeat.set(1 / (size * S), 1 / (size * S)); t.rotation = rot; return t;
+}
+function flat(ring, z, mat) { const g = new THREE.ShapeGeometry(shape(ring)); const m = new THREE.Mesh(g, mat); m.position.z = z * S; m.userData.flat = true; return m; }
 const HEIGHT = { counter: 36, island: 36, cabinet: 84, bench: 18, shelves_box: 84, shelves: 84, sink: 36.2, fridge: 84, wine: 34, range: 36, washer: 40,
   fireplace: 54, toilet: 30, tub: 22, shower: 0.6, bed: 24, nightstand: 26, table: 30, rug: 0.4, sofa: 32, armchair: 32, round_table: 18, pool_table: 31,
   tv: 34, stool: 30, desk: 30, round_chair: 32, car: 58, plant: 40 };
@@ -191,7 +240,9 @@ function addFinishesAndItems(plan, pres) {
   for (const r of plan.rooms) if (RF[r.id] && RF[r.id] !== 'wood' && !(pres.floor_areas || {})[r.id] && !['carport', 'covered_porch', 'back_deck'].includes(r.id)) for (const g of r.regions) group.add(flat(g.ring, 0.08, finishMaterial(F[RF[r.id]])));
   for (const it of plan.items || []) {
     const color = it.product?.color || (M[it.material] || {}).color || '#cccccc';
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
+    const KIND = { tv: [0.25, 0.4], fridge: [0.3, 0.6], range: [0.3, 0.6], washer: [0.35, 0.3], sink: [0.2, 0.1], toilet: [0.15, 0], tub: [0.15, 0], counter: [0.3, 0], island: [0.3, 0], round_table: [0.45, 0], table: [0.45, 0], nightstand: [0.5, 0], desk: [0.5, 0] };
+    const [rough, metal] = KIND[it.kind] || [it.material === 'leather' ? 0.55 : 0.85, 0];
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
     let h = it.height_in || HEIGHT[it.kind] || 30, z0 = 0;
     if (it.kind === 'tv') { z0 = 54; h = 34; }
     if (it.kind === 'sink') { z0 = 35.5; h = 0.8; }
