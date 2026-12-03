@@ -203,6 +203,42 @@ def replace_item(item_id: str, r: ReplaceIn):
     threading.Thread(target=run, daemon=True).start()
     return store.get_markup(mid)
 
+class MoveIn(BaseModel):
+    floor: str = 'f1'
+    by: list[float] | None = None
+    rotate: int = 0
+
+@app.post('/api/items/{item_id}/move')
+def move_item(item_id: str, r: MoveIn):
+    """Drag or turn a piece in the Presentation view. Plain code: the move goes through the same edit engine, the
+    structure guard (nothing but furniture may change) and the layout check; if it passes it is saved as a version."""
+    from engine.ops import apply_ops
+    from engine.guard import check_scope
+    from engine.placement import check as layout_check, item_geom
+    from engine.geom import ring_of
+    v = store.latest(); m = v['model']
+    fl_ = next((f for f in m['floors'] if f['id'] == r.floor), None)
+    it = next((i for i in (fl_ or {}).get('items', []) if i['id'] == item_id), None)
+    if not it or it.get('layer') != 'furniture': raise HTTPException(404, 'No furniture with that id')
+    rot = r.rotate % 360
+    if rot % 90: raise HTTPException(422, 'Turns are in 90 degree steps')
+    by = [round(x, 1) for x in (r.by or [0, 0])]
+    if not rot and abs(by[0]) < 0.5 and abs(by[1]) < 0.5: return {'ok': True, 'unchanged': True}
+    op = {'op': 'move_item', 'floor': r.floor, 'item_id': item_id, 'by': by, **({'rotate': rot} if rot else {})}
+    try: new = apply_ops(m, [op], r.floor)
+    except ValueError as e: raise HTTPException(422, str(e))
+    moved = {item_id} | ({i['id'] for i in fl_['items'] if it.get('group') and i.get('group') == it['group']})
+    region = ring_of(item_geom(it).buffer(200))
+    g = check_scope(m, new, [op], region, r.floor)
+    if not g['ok']: return JSONResponse({'ok': False, 'message': 'Rejected: ' + '; '.join(g['violations'])}, status_code=422)
+    before = {(x['item'], x['rule']) for x in layout_check(m, r.floor)['violations']}
+    bad = [x for x in layout_check(new, r.floor)['violations'] if x['item'] in moved and (x['item'], x['rule']) not in before]
+    if bad: return JSONResponse({'ok': False, 'message': "Can't put it there: " + '; '.join(sorted({x['rule'] for x in bad})), 'violations': bad}, status_code=422)
+    name = it['kind'].replace('_', ' ')
+    what = ' and '.join(w for w in [f'moved {round((by[0] ** 2 + by[1] ** 2) ** 0.5)}"' if any(by) else '', f'turned {rot}°' if rot else ''] if w)
+    store.add_version(new, v['id'], 'owner', f'{name[0].upper() + name[1:]} {what} (dragged in Presentation)', [op], None)
+    return {'ok': True, 'version': store.latest()['id']}
+
 @app.get('/api/markups/{mid}')
 def get_markup(mid: str):
     m = store.get_markup(mid)

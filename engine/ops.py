@@ -159,6 +159,12 @@ def apply_op(model, op):
             return [round(tx + x, 1), round(ty + y, 1)]
         if 'center' in it: it['center'] = [round(tx, 1), round(ty, 1)]
         else: it['poly'] = [mv(p) for p in it['poly']]
+        # a quarter turn (counter-clockwise, plan y up) also turns which side the back/headboard is on
+        turn = {'n': 'w', 'w': 's', 's': 'e', 'e': 'n'}
+        for o in [it] + ([x for x in fl.get('items', []) if x is not it and x.get('group') == it['group']] if it.get('group') and not op.get('_member') else []):
+            for key in ('back', 'head'):
+                if o.get(key) in turn:
+                    for _ in range(rot // 90): o[key] = turn[o[key]]
     elif kind == 'note':
         fl.setdefault('notes', []).append({'at': op['at'], 'text': op['text']})
     else:

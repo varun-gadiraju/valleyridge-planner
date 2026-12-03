@@ -124,7 +124,9 @@ export function draw(svg, D, opts) {
   for (const it of D.items || []) {
     if (it.layer === 'furniture' && !opts.furniture) continue;
     if (it.kind === 'car' && !opts.cars) continue;
-    item(it.kind === 'rug' ? layers.rug : layers[it.layer] || layers.furniture, it, M);
+    const layer = it.kind === 'rug' ? layers.rug : layers[it.layer] || layers.furniture;
+    // each piece of furniture sits in its own group so it can be dragged and turned live
+    item(it.layer === 'furniture' ? el('g', { 'data-move': it.id }, layer) : layer, it, M);
   }
   for (const it of D.items || []) if (it.product?.name && opts.furniture && it.layer === 'furniture') {
     const g = it.center ? [it.center[0], it.center[1]] : (() => { const b = bbox(it.poly); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; })();
@@ -146,7 +148,7 @@ export function draw(svg, D, opts) {
   if (opts.furniture) for (const it of D.items || []) {
     if (it.layer !== 'furniture' || it.kind === 'rug' || (it.kind === 'car' && !opts.cars)) continue;
     const t = it.center ? el('circle', { cx: it.center[0], cy: -it.center[1], r: it.r, class: 'itap', 'data-item': it.id }, svg) : el('path', { d: pathOf(it.poly), class: 'itap', 'data-item': it.id }, svg);
-    t.addEventListener('click', (e) => { e.stopPropagation(); opts.onItem && opts.onItem(it.id); });
+    t.dataset.move = it.id; t.addEventListener('click', (e) => { e.stopPropagation(); opts.onItem && opts.onItem(it.id); });
   }
   // proposal preview: outline the changed area
   if (opts.highlight) el('path', { d: pathOf(opts.highlight), class: 'mk' }, svg);

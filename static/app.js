@@ -45,7 +45,7 @@ function fitView(b) {
 }
 
 function draw() {
-  if (tab === 'pres' && presMod) { presMod.draw(svg, PREVIEW || PLAN, { ...popts, highlight: PREVIEW ? pendingMarkup?.region : null, onRoom: (id) => { if (!moved) openRoom(id); }, onItem: (id) => { if (!moved) openItem(id); } }); lassoEl = null; $('#legend').hidden = true; return; }
+  if (tab === 'pres' && presMod) { presMod.draw(svg, PREVIEW || PLAN, { ...popts, highlight: PREVIEW ? pendingMarkup?.region : null, onRoom: (id) => { if (!moved) openRoom(id); }, onItem: () => {} }); lassoEl = null; rotHandle = null; $('#legend').hidden = true; return; }
   const D = PREVIEW || PLAN;
   svg.innerHTML = '';
   const root = el('g', {}, svg);
@@ -121,13 +121,68 @@ function drawDoor(g, d, cls, styles = {}) {
 // ---------- pan / pinch / lasso ----------
 const pts = new Map(); let last = null, moved = false, lasso = [], lassoEl = null, pinch = null;
 function toPlan(cx, cy) { const p = new DOMPoint(cx, cy).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, -p.y]; }
+// ---------- drag and turn furniture (Presentation) ----------
+// Drag a piece to move it; drag the round handle above it to turn it (snaps to quarter turns). On release the move is
+// sent to the server, which runs it through the edit engine, the structure guard and the layout check, then saves it
+// as a version. If a check fails the piece snaps back and says why. The 3D view draws from the same saved plan.
+let drag = null, rotHandle = null;
+const itemById = (id) => (PLAN.items || []).find((x) => x.id === id);
+function itemCenter(it) { if (it.center) return it.center; const xs = it.poly.map((p) => p[0]), ys = it.poly.map((p) => p[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; }
+function itemTop(it) { return it.center ? it.center[1] + it.r : Math.max(...it.poly.map((p) => p[1])); }
+function groupIds(it) { return it.group ? (PLAN.items || []).filter((x) => x.group === it.group).map((x) => x.id) : [it.id]; }
+function previewMove(d) {
+  const [cx, cy] = d.c, t = `translate(${d.dx},${-d.dy}) rotate(${-90 * d.k},${cx},${-cy})`;
+  for (const id of d.ids) svg.querySelectorAll(`[data-move="${CSS.escape(id)}"]`).forEach((n) => n.setAttribute('transform', t));
+  if (rotHandle) rotHandle.setAttribute('transform', t);
+}
+function showRotHandle(id) {
+  if (rotHandle) { rotHandle.remove(); rotHandle = null; }
+  const it = itemById(id); if (!it || tab !== 'pres' || mode === 'mark') return;
+  const [cx] = itemCenter(it), ty = itemTop(it), r = Math.max(3, view.w / 140);
+  rotHandle = el('g', { class: 'roth', 'data-rot': id }, svg);
+  el('line', { x1: cx, y1: -ty, x2: cx, y2: -(ty + r * 3), class: 'rothl' }, rotHandle);
+  el('circle', { cx, cy: -(ty + r * 3), r, class: 'rothc' }, rotHandle);
+  el('title', {}, rotHandle).textContent = 'Drag to turn';
+}
+svg.addEventListener('pointerover', (e) => { if (drag || e.pointerType === 'touch') return; const t = e.target.closest?.('.itap'); if (t && t.dataset.item !== rotHandle?.dataset.rot) showRotHandle(t.dataset.item); });
+async function commitMove(d) {
+  const by = [Math.round(d.dx * 10) / 10, Math.round(d.dy * 10) / 10], rotate = ((d.k % 4) + 4) % 4 * 90;
+  if (Math.hypot(...by) < 0.5 && !rotate) { previewMove({ ...d, dx: 0, dy: 0, k: 0 }); return; }
+  try {
+    const r = await fetch(`/api/items/${encodeURIComponent(d.id)}/move`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ floor: FLOOR, by, rotate }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { previewMove({ ...d, dx: 0, dy: 0, k: 0 }); toast(j.message || j.detail || "Couldn't move it"); return; }
+    await load(false); showRotHandle(d.id);
+  } catch (err) { previewMove({ ...d, dx: 0, dy: 0, k: 0 }); toast("Couldn't reach the server"); }
+}
+function toast(msg) { let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); } t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 4000); }
+document.addEventListener('keydown', (e) => { if (drag && (e.key === 'r' || e.key === 'R')) { drag.k += 1; previewMove(drag); } });
+
 svg.addEventListener('pointerdown', (e) => {
+  if (tab === 'pres' && mode !== 'mark' && !PREVIEW && pts.size === 0) {
+    const rh = e.target.closest?.('.roth'), t = e.target.closest?.('.itap');
+    const id = rh ? rh.dataset.rot : t?.dataset.item, it = id && itemById(id);
+    if (it) {
+      svg.setPointerCapture(e.pointerId); moved = false;
+      drag = { id, ids: groupIds(it), c: itemCenter(it), start: toPlan(e.clientX, e.clientY), sx: e.clientX, sy: e.clientY, dx: 0, dy: 0, k: 0, turn: !!rh, pid: e.pointerId };
+      if (rh) { drag.a0 = Math.atan2(drag.start[1] - drag.c[1], drag.start[0] - drag.c[0]); }
+      e.preventDefault(); return;
+    }
+  }
   svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
   if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: toPlan((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), view: { ...view } }; lasso = []; if (lassoEl) { lassoEl.remove(); lassoEl = null; } return; }
   last = [e.clientX, e.clientY];
   if (mode === 'mark') { lasso = [toPlan(e.clientX, e.clientY)]; lassoEl = el('path', { class: 'lasso' }, svg); }
 });
 svg.addEventListener('pointermove', (e) => {
+  if (drag && e.pointerId === drag.pid) {
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 4) moved = true;
+    if (!moved) return;
+    const p = toPlan(e.clientX, e.clientY);
+    if (drag.turn) { const a = Math.atan2(p[1] - drag.c[1], p[0] - drag.c[0]); drag.k = Math.round((a - drag.a0) / (Math.PI / 2)); }
+    else { const snap = e.shiftKey ? 1 : 0.5; drag.dx = Math.round((p[0] - drag.start[0]) / snap) * snap; drag.dy = Math.round((p[1] - drag.start[1]) / snap) * snap; }
+    previewMove(drag); return;
+  }
   if (!pts.has(e.pointerId)) return;
   pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2 && pinch) {
@@ -142,6 +197,13 @@ svg.addEventListener('pointermove', (e) => {
   const r = svg.getBoundingClientRect(); view.x -= dx * view.w / r.width; view.y += dy * view.h / r.height; setViewBox(); last = [e.clientX, e.clientY];
 });
 const up = (e) => {
+  if (drag && e.pointerId === drag.pid) {
+    const d = drag; drag = null;
+    if (moved) { commitMove(d); setTimeout(() => { moved = false; }, 0); }
+    else if (d.turn) { d.k = 1; previewMove(d); commitMove(d); }  // a tap on the handle turns it a quarter
+    else openItem(d.id);
+    return;
+  }
   pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
   if (pts.size === 1) { last = [...pts.values()][0]; }
   if (mode === 'mark' && lassoEl && pts.size === 0) {
@@ -278,7 +340,7 @@ function selectTab(t) {
   if (t !== '3d') { setMode(mode); draw(); }
 }
 $('#tabPlan').onclick = () => selectTab('plan');
-$('#tabPres').onclick = async () => { if (!presMod) presMod = await import('./presentation.js' + V); closeSheet(); selectTab('pres'); };
+$('#tabPres').onclick = async () => { if (!presMod) presMod = await import('./presentation.js' + V); closeSheet(); selectTab('pres'); $('#hint').textContent = 'Drag furniture to move it · drag its round handle to turn it · tap a piece to replace it'; };
 for (const [id, k] of [['#oFurn', 'furniture'], ['#oCars', 'cars'], ['#oDark', 'darkWalls']]) $(id).onchange = (e) => { popts[k] = e.target.checked; draw(); };
 $('#oFloor').oninput = (e) => { popts.floorOpacity = +e.target.value / 100; draw(); };
 $('#oCut').onchange = () => show3d();
