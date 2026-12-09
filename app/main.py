@@ -190,9 +190,18 @@ def replace_item(item_id: str, r: ReplaceIn):
     info = read_product(r.url)
     for k in ('width_in', 'depth_in', 'height_in'):
         if getattr(r, k): info[k] = getattr(r, k)
+    # Smallest believable overall size for each kind of piece. A page that only lists a part (an arm, a drawer)
+    # gets caught here and you are asked for the overall size, instead of failing later in the sandbox.
+    MIN = {'sofa': (48, 24), 'bed': (36, 60), 'table': (24, 24), 'desk': (30, 18), 'rug': (24, 24), 'armchair': (20, 20), 'pool_table': (60, 36)}.get(it['kind'], (6, 6))
+    w_, d_ = info.get('width_in'), info.get('depth_in')
+    if w_ and d_ and not r.width_in and (max(w_, d_) < max(MIN) or min(w_, d_) < min(MIN) or max(w_, d_) > 240):
+        info['warning'] = f'The page lists {w_:g}" x {d_:g}", which looks like a part of the piece, not the whole thing. Enter the overall size.'
+        info.pop('width_in', None); info.pop('depth_in', None)
     if not info.get('width_in') or not info.get('depth_in'):
         return JSONResponse({'need_dimensions': True, 'product': info,
-                             'message': info.get('error') or "Couldn't find the size on that page. Enter width and depth (inches)."}, status_code=422)
+                             'message': info.get('warning') or info.get('error') or "Couldn't find the overall size on that page (some stores load it after the page opens). Enter width and depth in inches."}, status_code=422)
+    if not (6 <= info['width_in'] <= 240 and 6 <= info['depth_in'] <= 240):
+        return JSONResponse({'need_dimensions': True, 'product': info, 'message': 'Width and depth should be in inches, between 6 and 240.'}, status_code=422)
     op = {'op': 'replace_item', 'floor': fl_['id'], 'item_id': item_id, 'whole_group': r.whole_group, **{k: info.get(k) for k in ('name', 'url', 'image', 'price', 'width_in', 'depth_in', 'height_in') if info.get(k)}}
     region = ring_of(item_geom(it).buffer(max(info['width_in'], info['depth_in'])))
     name = info.get('name') or 'the linked product'

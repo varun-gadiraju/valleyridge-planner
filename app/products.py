@@ -44,10 +44,17 @@ def parse_dims(text):
             if 'L' in out and 'W' not in out: out['W'] = out.pop('L')
             if 'W' in out and 'D' in out: return {'width_in': out['W'], 'depth_in': out['D'], 'height_in': out.get('H')}
     # Width: 84" ... Depth: 38" ... Height: 30"
+    # Ignore part sizes ("arm width of 3\"", "seat depth 22\"", "drawer width", "8.5' L cord"): only the whole piece counts.
+    PART = r'(?:arm|seat|back|drawer|cushion|leg|cord|shelf|interior|opening|clearance|frame|top|panel|door|handle|footrest|headrest|base)'
     got = {}
     for k, key in (('width', 'width_in'), ('depth', 'depth_in'), ('height', 'height_in'), ('length', 'width_in')):
-        m = re.search(r'\b(?:overall\s+)?' + k + r'\b[^\d]{0,20}' + NUM + UNIT, t, re.I)
-        if m and key not in got: got[key] = _to_in(_num(m.group(1)), m.group(2))
+        best = None
+        for m in re.finditer(r'\b(overall\s+|product\s+)?' + k + r'\b[^\d]{0,20}' + NUM + UNIT, t, re.I):
+            before = t[max(0, m.start() - 14):m.start()]
+            if re.search(PART + r'\W{0,3}$', before, re.I): continue
+            v = _to_in(_num(m.group(2)), m.group(3)); score = (1 if m.group(1) else 0, v)
+            if best is None or score > best[0]: best = (score, v)
+        if best and key not in got: got[key] = best[1]
     if 'width_in' in got and 'depth_in' in got: return got
     return None
 

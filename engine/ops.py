@@ -26,6 +26,12 @@ OP_SCHEMA = {
 def _rewrite_walls(fl, geom):
     fl['walls'] = [wall_record(i + 1, p) for i, p in enumerate(parts(geom)) if p.area > 4]
 
+def _l_pair(members):
+    # two rectangular pieces whose backs are at right angles (one n/s, one e/w) form an L sectional
+    if len(members) != 2 or not all('poly' in m and m.get('back') in ('n', 's', 'e', 'w') for m in members): return None
+    A = next((m for m in members if m['back'] in ('n', 's')), None); B = next((m for m in members if m['back'] in ('e', 'w')), None)
+    return (A, B) if A and B else None
+
 def apply_op(model, op):
     fl = floor(model, op.get('floor', 'f1'))
     kind = op['op']
@@ -80,6 +86,28 @@ def apply_op(model, op):
         it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)
         if it is None: raise ValueError(f"no item {op['item_id']}")
         if it.get('layer') != 'furniture': raise ValueError('only furniture can be replaced; built-ins come from the plan')
+        members = [i for i in fl['items'] if it.get('group') and i.get('group') == it['group']]
+        L = _l_pair(members) if op.get('whole_group') else None
+        if L:
+            # an L-shaped sectional stays an L: keep the outside corner where both backs meet, stretch each leg to the
+            # product's overall size, keep the seat depth (or use the product's)
+            W, Dp = float(op['width_in']), float(op['depth_in'])
+            if not (6 <= W <= 240 and 6 <= Dp <= 240): raise ValueError('product size looks wrong (expect 6 to 240 inches)')
+            A, B = L  # A runs along x (back n/s), B runs along y (back e/w)
+            ax = [p[0] for p in A['poly']]; ay = [p[1] for p in A['poly']]; bx = [p[0] for p in B['poly']]; by = [p[1] for p in B['poly']]
+            cy = max(ay) if A['back'] == 'n' else min(ay); cx = max(bx) if B['back'] == 'e' else min(bx)
+            sy = -1 if A['back'] == 'n' else 1; sx = -1 if B['back'] == 'e' else 1
+            seat = float(op.get('seat_depth_in') or 0)
+            tA = seat or (max(ay) - min(ay)); tB = seat or (max(bx) - min(bx))
+            legx, legy = (max(W, Dp), min(W, Dp)) if (max(ax) - min(ax)) + tB >= (max(by) - min(by)) else (min(W, Dp), max(W, Dp))
+            def rect(x0, x1, y0, y1): x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); return [[round(x0, 1), round(y0, 1)], [round(x1, 1), round(y0, 1)], [round(x1, 1), round(y1, 1)], [round(x0, 1), round(y1, 1)]]
+            A['poly'] = rect(cx + sx * tB, cx + sx * legx, cy, cy + sy * tA)
+            B['poly'] = rect(cx, cx + sx * tB, cy, cy + sy * legy)
+            prod = {k: op.get(k) for k in ('name', 'url', 'image', 'price', 'color') if op.get(k)}
+            for x in (A, B):
+                x['product'] = prod; x['source'] = 'product: ' + (op.get('name') or op.get('url') or 'link')
+                if op.get('height_in'): x['height_in'] = float(op['height_in'])
+            return model
         if op.get('whole_group') and it.get('group'):
             # replace the whole set (e.g. both sectional pieces) with one product, centered where the set was
             members = [i for i in fl['items'] if i.get('group') == it['group']]
