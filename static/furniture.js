@@ -132,6 +132,9 @@ export function buildFurniture(it, color, M) {
     case 'range': range(g, w, d); break;
     default: return null;
   }
+  // a product link's height stretches the piece to the real height (footprint already comes from the plan)
+  const NOMINAL = { sofa: 34, armchair: 34, bed: 50, nightstand: 24, table: 30, desk: 30, stool: 30, pool_table: 32, round_table: it.r > 14 ? 18 : 30 };
+  if (it.height_in && NOMINAL[k]) g.scale.z = it.height_in / NOMINAL[k];
   const outer = new THREE.Group(); outer.add(g);
   if (k !== 'table' && k !== 'pool_table' && k !== 'round_table' && k !== 'tv' && k !== 'car') g.rotation.z = rot;
   if (k === 'tv' && W < D) g.rotation.z = Math.PI / 2;
