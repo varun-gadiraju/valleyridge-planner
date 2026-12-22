@@ -110,7 +110,8 @@ function bookcaseWall(g, w, d, it, color) {
   box(g, w, d, B - 5.25, 0, 0, 4, P, 0.3);
   const sections = [[-w / 2, -w / 2 + T], [-w / 2 + T, w / 2 - T], [w / 2 - T, w / 2]];
   for (const [a, b] of sections) {
-    const n = Math.max(1, Math.round((b - a) / 20)), dw = (b - a) / n;
+    const middle = a > -w / 2 + 1 && b < w / 2 - 1;
+    const n = middle && it.center_doors ? it.center_doors : Math.max(1, Math.round((b - a) / 20)), dw = (b - a) / n;
     for (let i = 0; i < n; i++) { const x = a + dw * (i + 0.5);
       box(g, dw - 0.6, 0.6, B - 7, x, -d / 2 - 0.2, 5, P, 0.2);                     // door
       box(g, dw - 5, 0.3, B - 12, x, -d / 2 - 0.45, 7.5, dark);                    // recessed center panel
@@ -141,10 +142,31 @@ function bookcaseWall(g, w, d, it, color) {
   const cw = w - 2 * T, ch = H - B - 4;
   box(g, cw, 0.75, ch, 0, back - 0.4, B, P);
   for (let x = -cw / 2 + 5; x < cw / 2 - 1; x += 5) box(g, 0.3, 0.3, ch, x, back - 0.9, B, dark);
+  if (it.art) { // one framed painting sized to the panel, with a picture light just above it
+    const A = it.art, z0 = B + (A.bottom ?? 10), fw = A.w, fh = A.h, f = 1.75;
+    box(g, fw, 1.2, fh, 0, back - 1.5, z0, std('#a07c55', 0.45));                                // frame
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(fw - 2 * f, fh - 2 * f), new THREE.MeshStandardMaterial({ map: paintingTexture(it.id), roughness: 0.85 }));
+    art.rotation.x = Math.PI / 2; art.position.set(0, back - 2.15, z0 + fh / 2); g.add(art);
+    const lw = Math.round(fw * 0.65), lz = z0 + fh + 3;
+    box(g, lw, 1.4, 1.4, 0, back - 5, lz, brass); box(g, 1, 4, 1, 0, back - 3, lz + 0.2, brass); box(g, 3, 0.5, 2.5, 0, back - 1, lz - 0.5, brass);
+  } else {
   box(g, 16, 1, 1, 0, back - 4, B + ch * 0.62, brass); box(g, 1, 4, 1, 0, back - 2, B + ch * 0.62 + 0.5, brass);
   for (const [z, fw, fh] of [[B + ch * 0.36, 17, 21], [B + 6, 15, 12]]) {
     box(g, fw, 1, fh, 0, back - 1.4, z, std('#a2805a', 0.5)); box(g, fw - 3, 1, fh - 3, 0, back - 1.6, z + 1.5, std('#e9e1cf', 0.8)); box(g, fw - 6, 1, fh - 6, 0, back - 1.8, z + 3, std(['#8b8576', '#9c8a6c'][fw > 16 ? 0 : 1], 0.8)); }
+  }
   box(g, w, sd + 1, 4, 0, back - (sd + 1) / 2, H - 4, P, 0.3);                         // crown cap
+}
+
+// a quiet landscape painting (sky, distant hills, a field), drawn in code; the same piece every time
+function paintingTexture(seedStr) {
+  const W = 320, H = 400, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  let seed = [...seedStr].reduce((a, ch) => a * 33 + ch.charCodeAt(0), 11) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const sky = g.createLinearGradient(0, 0, 0, H * 0.6); sky.addColorStop(0, '#c9c3b2'); sky.addColorStop(1, '#e4dccb'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const ridge = (y0, amp, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, y0 + Math.sin(x * 0.018 + rnd() * 0.3) * amp + Math.sin(x * 0.05) * amp * 0.3); g.lineTo(W, H); g.fill(); };
+  ridge(H * 0.52, 10, '#a3a08c'); ridge(H * 0.6, 8, '#7f7d66'); ridge(H * 0.7, 6, '#8e7f5c');
+  for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,60,40' : '235,225,200'},${0.05 + rnd() * 0.06})`; g.fillRect(rnd() * W, H * 0.62 + rnd() * H * 0.38, 2 + rnd() * 6, 1 + rnd() * 2); }
+  for (let i = 0; i < 3; i++) { const x = 40 + rnd() * (W - 80), y = H * 0.6 + rnd() * 20; g.fillStyle = '#4f4b3a'; g.beginPath(); g.ellipse(x, y - 18, 10 + rnd() * 8, 20, 0, 0, 7); g.fill(); g.fillRect(x - 1.5, y, 3, 10); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 // facing: which side the back is on -> rotation of the local +y axis

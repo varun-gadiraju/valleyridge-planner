@@ -456,5 +456,42 @@
     }
    }
   ]
+ },
+ {
+  "id": "office-built-in-bronze-one-cabinet-one-painting",
+  "floor": "f1",
+  "reason": "Owner: office built-ins painted SW Urbane Bronze (SW 7048); the middle base cabinet under the art is one long cabinet with two doors; one painting sized to the middle panel instead of two.",
+  "region": [
+   [
+    545,
+    6
+   ],
+   [
+    678,
+    6
+   ],
+   [
+    678,
+    40
+   ],
+   [
+    545,
+    40
+   ]
+  ],
+  "ops": [
+   {
+    "op": "set_builtin_style",
+    "floor": "f1",
+    "item_id": "office_builtin",
+    "material": "urbane_bronze",
+    "center_doors": 2,
+    "art": {
+     "w": 32,
+     "h": 40,
+     "bottom": 10
+    }
+   }
+  ]
  }
 ]

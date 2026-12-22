@@ -154,7 +154,7 @@ items_f2 = [
  R('fr_chair', 356, 312, 386, 342, 'armchair', 'leather', 'furniture', source='placeholder', back='e'),
  R('fr_tv', 290, 396, 345, 399, 'tv', 'tv', 'furniture', 'TV', source='placeholder', tall=True),
 ]
-M.update({'navy_paint': {'label': 'Painted built-in, dark navy', 'color': '#2f3742'}, 'teak': {'label': 'Teak (outdoor)', 'color': '#a8794c'}, 'cushion': {'label': 'Outdoor cushion', 'color': '#dcd6cb'}, 'felt': {'label': 'Pool table felt', 'color': '#2f5d4a'}, 'linen_white': {'label': 'bedding', 'color': '#f4f1ec'}, 'rug': {'label': 'rug', 'color': '#ebe5d9'}, 'sofa': {'label': 'sofa', 'color': '#e7e1d6'},
+M.update({'urbane_bronze': {'label': 'SW Urbane Bronze (SW 7048)', 'color': '#54504A'}, 'navy_paint': {'label': 'Painted built-in, dark navy', 'color': '#2f3742'}, 'teak': {'label': 'Teak (outdoor)', 'color': '#a8794c'}, 'cushion': {'label': 'Outdoor cushion', 'color': '#dcd6cb'}, 'felt': {'label': 'Pool table felt', 'color': '#2f5d4a'}, 'linen_white': {'label': 'bedding', 'color': '#f4f1ec'}, 'rug': {'label': 'rug', 'color': '#ebe5d9'}, 'sofa': {'label': 'sofa', 'color': '#e7e1d6'},
           'leather': {'label': 'leather chair', 'color': '#9a6a45'}, 'tv': {'label': 'TV', 'color': '#222'}, 'plant': {'label': 'plant', 'color': '#5d7f4a'},
           'car_dark': {'label': 'car', 'color': '#3b3d40'}, 'car_light': {'label': 'car', 'color': '#e9eaeb'}})
 json.dump({'version': 6, 'items_f2': items_f2, 'source': SRC, 'finishes': F, 'materials': M, 'room_finish': ROOMS, 'room_specs': SPECS, 'floor_areas': FLOOR_AREAS, 'label_at': LABEL_AT, 'items': items}, open('seed/presentation.json', 'w'), indent=1)
