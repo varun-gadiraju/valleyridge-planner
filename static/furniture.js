@@ -72,6 +72,46 @@ function stool(g, r, c) { const W = wood(c || '#7a5a3a'); cyl(g, r, 2, 0, 0, 28,
 function officeChair(g, r, c) { const F = fabric(c || '#3b3b3b'); cyl(g, 1, 16, 0, 0, 2, BLACK_METAL()); for (let i = 0; i < 5; i++) { const a = i * 2 * Math.PI / 5; box(g, 1.2, r, 1.2, Math.cos(a) * r / 2, Math.sin(a) * r / 2, 1, BLACK_METAL()).rotation.z = a + Math.PI / 2; }
   cyl(g, r * 0.85, 3, 0, 0, 18, F, r * 0.85); box(g, r * 1.5, 2.5, 16, 0, r * 0.75, 22, F, 1.2); }
 function desk(g, w, d, c) { const W = wood(c); box(g, w, d, 1.4, 0, 0, 28.6, W, 0.3); for (const s of [-1, 1]) box(g, 1.4, d - 2, 28.6, s * (w / 2 - 1.5), 0, 0, W); box(g, w - 3, 1, 10, 0, d / 2 - 2, 18, W); }
+// pedestal desk, e.g. Arhaus Polanco: oyster-cut wood top with a raised ledge, a center drawer, and two
+// weathered-steel pedestals with push-to-open doors. Built from the stored style, at the product's exact size.
+function pedestalDesk(g, w, d, it, color) {
+  const top = it.top === 'oyster_burl' ? new THREE.MeshStandardMaterial({ map: oysterTexture(it.id, w, d), roughness: 0.45 }) : wood(color);
+  const steel = it.base === 'weathered_steel' ? new THREE.MeshStandardMaterial({ map: steelTexture(), roughness: 0.75, metalness: 0.45 }) : wood(color);
+  const seam = std('#1f1c19', 0.8), H = it.height_in || 30, T = 1.75, pw = Math.min(20, w * 0.27), ph = H - T;
+  box(g, w, d, T, 0, 0, H - T, top, 0.3);                                          // top
+  for (const [x, y, ww, dd] of [[0, d / 2 - 0.4, w, 0.8], [0, -d / 2 + 0.4, w, 0.8], [w / 2 - 0.4, 0, 0.8, d], [-w / 2 + 0.4, 0, 0.8, d]]) box(g, ww, dd, 0.6, x, y, H, top); // ledge
+  for (const s of [-1, 1]) { const x = s * (w / 2 - pw / 2 - 1);
+    box(g, pw, d - 3, ph, x, 0, 0, steel, 0.2);                                     // pedestal
+    box(g, pw - 1.5, 0.3, ph - 3, x, -d / 2 + 1.35, 1.5, seam);                     // door seam (push-to-open, no knob)
+    box(g, pw - 2.2, 0.4, ph - 3.8, x, -d / 2 + 1.25, 1.9, steel); }
+  const cw = w - 2 * pw - 2.5; box(g, cw, d - 4, 3, 0, 0, ph - 3, steel);           // center drawer box
+  box(g, cw - 1, 0.3, 2.4, 0, -d / 2 + 1.85, ph - 2.7, seam);
+}
+function oysterTexture(seedStr, w, d) { // oyster-cut rounds: overlapping end-grain discs with growth rings, plus burl
+  const N = 1024, c = document.createElement('canvas'); c.width = N; c.height = Math.round(N * d / w); const g = c.getContext('2d');
+  let seed = [...seedStr].reduce((a, ch) => a * 37 + ch.charCodeAt(0), 5) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  g.fillStyle = '#6e5238'; g.fillRect(0, 0, c.width, c.height);
+  const tones = ['#9b7350', '#8a6442', '#a8805a', '#7a5638', '#b48a60', '#6d4b30', '#c09870'];
+  for (let i = 0; i < 620; i++) {
+    const x = rnd() * c.width, y = rnd() * c.height, r = 10 + rnd() * 26, rot = rnd() * Math.PI, ex = 0.65 + rnd() * 0.35;
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(1, ex);
+    g.fillStyle = tones[Math.floor(rnd() * tones.length)]; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(60,38,20,0.22)'; for (let k = r; k > 3; k -= 2.5 + rnd() * 2.5) { g.lineWidth = 0.6 + rnd(); g.beginPath(); g.arc(0, 0, k, 0, 7); g.stroke(); }
+    g.strokeStyle = 'rgba(35,22,10,0.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
+    g.restore();
+  }
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(45,28,14,${0.15 + rnd() * 0.3})`; g.fillRect(rnd() * c.width, rnd() * c.height, 1 + rnd() * 2.5, 1 + rnd() * 2.5); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+let _steel = null;
+function steelTexture() { // steel left out to weather: dark iron with rust-brown blooms and speckles
+  if (_steel) return _steel; const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  g.fillStyle = '#4a4440'; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 160; i++) { const x = Math.random() * N, y = Math.random() * N, r = 4 + Math.random() * 16, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${100 + Math.random() * 30},${68 + Math.random() * 15},${48},0.22)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  for (let i = 0; i < 6000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(25,22,20,0.5)' : 'rgba(150,120,95,0.35)'; g.fillRect(Math.random() * N, Math.random() * N, 1.2, 1.2); }
+  _steel = new THREE.CanvasTexture(c); _steel.colorSpace = THREE.SRGBColorSpace; _steel.wrapS = _steel.wrapT = THREE.RepeatWrapping; return _steel;
+}
 function tv(g, w, d) { box(g, w, 1.6, w * 0.57, 0, 0, 38, std('#111214', 0.18, 0.4), 0.3); }
 function plant(g, w, d) {
   const r = Math.min(w, d) / 2; cyl(g, r * 0.62, 14, 0, 0, 0, std('#e9e4da', 0.7), r * 0.75, 24);
@@ -189,7 +229,7 @@ export function buildFurniture(it, color, M) {
     case 'round_table': roundTable(g, it.r, color); break;
     case 'stool': stool(g, it.r || Math.min(w, d) / 2, color); break;
     case 'round_chair': officeChair(g, it.r || Math.min(w, d) / 2, color); break;
-    case 'desk': desk(g, w, d, color); break;
+    case 'desk': it.style === 'pedestal' ? pedestalDesk(g, w, d, it, color) : desk(g, w, d, color); break;
     case 'tv': tv(g, Math.max(w, d), Math.min(w, d)); break;
     case 'plant': plant(g, w, d); break;
     case 'rug': rug(g, w, d, color); break;

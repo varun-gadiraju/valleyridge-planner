@@ -576,5 +576,38 @@
     ]
    }
   ]
+ },
+ {
+  "id": "office-desk-polanco-look",
+  "floor": "f1",
+  "reason": "Owner: draw the office desk like the Arhaus Polanco: oyster-cut ash top with a raised ledge, center drawer, two weathered-steel pedestals with push-to-open doors.",
+  "region": [
+   [
+    549,
+    14
+   ],
+   [
+    674,
+    14
+   ],
+   [
+    674,
+    189
+   ],
+   [
+    549,
+    189
+   ]
+  ],
+  "ops": [
+   {
+    "op": "set_item_style",
+    "floor": "f1",
+    "item_id": "desk",
+    "style": "pedestal",
+    "top": "oyster_burl",
+    "base": "weathered_steel"
+   }
+  ]
  }
 ]

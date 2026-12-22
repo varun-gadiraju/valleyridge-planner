@@ -20,6 +20,7 @@ OP_SCHEMA = {
   'remove_item': {'item_id': 'furniture id (or a list in item_ids)', 'note': 'removes furniture only; built-ins come from the plan'},
   'set_fixture': {'item_id': 'built-in fixture id (tub, shower, toilet, vanity...)', 'kind': "optional new kind, e.g. 'shower' or 'tub'", 'finish': 'optional finish key for its floor', 'glass': "optional side of the glass/opening: 'n'|'s'|'e'|'w'", 'note': 'changes only that fixture; its footprint and the walls stay the same'},
   'set_builtin_style': {'item_id': 'built-in id', 'material': 'optional paint/material key', 'center_doors': 'optional number of doors on the middle base cabinet', 'art': 'optional {w, h, bottom} in inches for one framed piece above the middle cabinet', 'note': 'changes only how a built-in looks; its footprint stays the same'},
+  'set_item_style': {'item_id': 'furniture id', 'style': "optional build style, e.g. 'pedestal' for a desk", 'top': "optional top finish, e.g. 'oyster_burl'", 'base': "optional base finish, e.g. 'weathered_steel'", 'note': 'changes only how a piece is drawn; size and position stay'},
   'add_builtin': {'item': "built-in record: id, kind (e.g. 'bookcase_wall'), poly, back side, height_in, material, label", 'note': 'adds a built-in (cabinetry fixed to a wall); checked like a structural edit, only inside the circled area'},
   'add_item': {'item': "furniture record: id, kind, poly (or center + r), material, optional back/head", 'note': 'adds furniture only; the layout check must pass'},
   'move_item': {'item_id': 'furniture id', 'to': 'optional [x,y] new center', 'by': 'optional [dx,dy] inches', 'rotate': 'optional 90|180|270'},
@@ -149,6 +150,11 @@ def apply_op(model, op):
         if missing: raise ValueError(f'no furniture {sorted(missing)}')
         fl['items'] = [i for i in fl.get('items', []) if i['id'] not in ids]
         fl.setdefault('removed_items', []).extend(sorted(ids))
+    elif kind == 'set_item_style':
+        it = next((i for i in fl.get('items', []) if i['id'] == op['item_id'] and i.get('layer') == 'furniture'), None)
+        if it is None: raise ValueError(f"no furniture {op['item_id']}")
+        for k in ('style', 'top', 'base'):
+            if op.get(k): it[k] = op[k]
     elif kind == 'set_builtin_style':
         it = next((i for i in fl.get('items', []) if i['id'] == op['item_id'] and i.get('layer') == 'builtin'), None)
         if it is None: raise ValueError(f"no built-in {op['item_id']}")
