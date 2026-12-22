@@ -318,3 +318,8 @@ export async function takePhoto(onProgress) {
   const coarse = matchMedia('(pointer: coarse)').matches; photo.target = coarse ? 120 : 400; photo.maxMs = coarse ? 30000 : 60000;
   return new Promise((res) => { photo.done = res; });
 }
+
+// stand at a plan point (inches) looking toward a compass heading in degrees (0 = east, 90 = north); used by tests
+export function standAt(x, y, headingDeg = 90, floorZ = 0) {
+  if (!last) return; enterAt({ x, y, z: floorZ }); walk.yaw = headingDeg * Math.PI / 180; walk.pitch = -0.05;
+}

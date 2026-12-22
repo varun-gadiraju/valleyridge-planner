@@ -60,6 +60,17 @@ function item(g, it, M) {
       if (it.accent) { const a = M[it.accent].color, s = it.accent_side; if (s === 'w') R(x0, y0, 2.5, h, { fill: a }); if (s === 'n') R(x0, y1 - 2.5, w, 2.5, { fill: a }); }
       if (it.label && w > 20) el('text', { x: (x0 + x1) / 2, y: -(y0 + y1) / 2 + 2, class: 'pitem' }, g).textContent = it.label.toUpperCase();
       break; }
+    case 'bookcase_wall': { // base cabinets full width; open bookcases at the ends; seen from above
+      const along = it.back === 'n' || it.back === 's', L = along ? w : h, T = it.tower_in || 36, sd = it.shelf_depth_in || 14;
+      R(x0, y0, w, h, { fill: c, stroke: shade(c, -0.4), 'stroke-width': 0.8, filter: 'url(#soft)' });
+      const seg = (a, b) => along ? [x0 + a, x0 + b] : [y0 + a, y0 + b];
+      for (const [a, b] of [seg(0, T), seg(L - T, L)]) { // tower tops (shallower, against the wall)
+        if (along) { const yy = it.back === 's' ? y0 : y1 - sd; R(a, yy, b - a, sd, { fill: shade(c, 0.12), stroke: shade(c, -0.4), 'stroke-width': 0.5 }); }
+        else { const xx = it.back === 'w' ? x0 : x1 - sd; R(xx, a, sd, b - a, { fill: shade(c, 0.12), stroke: shade(c, -0.4), 'stroke-width': 0.5 }); } }
+      const pulls = along ? [T / 2, L / 2 - 6, L / 2 + 6, L - T / 2] : [];
+      for (const t of pulls) { const fy = it.back === 's' ? y1 - 1.2 : y0 + 1.2; el('circle', { cx: x0 + t, cy: -fy, r: 0.8, fill: '#c9a35b' }, g); }
+      if (it.label && L > 40) el('text', { x: (x0 + x1) / 2, y: -(y0 + y1) / 2 + 2, class: 'pitem', fill: '#e9e6df' }, g).textContent = it.label.toUpperCase();
+      break; }
     case 'shelves': el('path', { d: pathOf(it.poly), fill: c, stroke: shade(c, -0.35), 'stroke-width': 0.7, filter: 'url(#soft)' }, g); break;
     case 'sink': R(x0, y0, w, h, { rx: 2, fill: '#fff', stroke: '#9a9a96', 'stroke-width': 0.6 }); R(x0 + 2, y0 + 2, w - 4, h - 4, { rx: 1.5, fill: '#f1f1ef', stroke: '#c2c2bd', 'stroke-width': 0.4 }); el('circle', { cx: (x0 + x1) / 2, cy: -(y0 + y1) / 2, r: 0.9, fill: '#8d8d88' }, g); break;
     case 'fridge': case 'wine': R(x0, y0, w, h, { fill: '#d5d7d8', stroke: '#8d9092', 'stroke-width': 0.6, filter: 'url(#soft)' }); el('line', { x1: x0 + 3, y1: -y0, x2: x0 + 3, y2: -y1, stroke: '#9fa2a4', 'stroke-width': 0.5 }, g); if (it.label) el('text', { x: (x0 + x1) / 2 + 1.5, y: -(y0 + y1) / 2 + 2, class: 'pitem' }, g).textContent = k === 'fridge' ? 'FRIDGE' : 'WINE'; break;

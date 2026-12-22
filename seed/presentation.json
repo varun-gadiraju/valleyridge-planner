@@ -838,6 +838,10 @@
    "label": "Kenridge Ribbon black fluted (shower walls, changed)",
    "color": "#2b2a28"
   },
+  "navy_paint": {
+   "label": "Painted built-in, dark navy",
+   "color": "#2f3742"
+  },
   "teak": {
    "label": "Teak (outdoor)",
    "color": "#a8794c"

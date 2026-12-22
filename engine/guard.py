@@ -11,7 +11,7 @@ from shapely.geometry import LineString
 from .geom import poly
 from .model import floor, walls_geom
 
-STRUCTURAL_OPS = {'remove_walls', 'add_wall', 'add_door', 'add_window', 'remove_openings', 'set_door_type'}
+STRUCTURAL_OPS = {'remove_walls', 'add_wall', 'add_door', 'add_window', 'remove_openings', 'set_door_type', 'add_builtin'}
 STRUCT_KEYS = ('outline', 'walls', 'doors', 'windows', 'stairs', 'builtins', 'deck', 'exterior_areas', 'ceiling_in')
 
 def fingerprint(model, fid='f1', room_ids=None):
@@ -64,7 +64,12 @@ def check_scope(before, after, ops, region, fid='f1', margin=12.0):
     for k in set(oa) ^ set(ob):
         g = oa.get(k) or ob.get(k)
         if not R.intersects(g): res['violations'].append('A door or window outside the circled area changed.')
-    for k in ('outline', 'stairs', 'builtins', 'deck', 'exterior_areas'):
+    for k in ('outline', 'stairs', 'deck', 'exterior_areas'):
         if floor(before, fid).get(k) != floor(after, fid).get(k): res['violations'].append(f'{k} changed; corrections may not alter it.')
+    # built-ins: existing ones never change; a new one may be added only inside the circled area
+    ba = {b.get('id'): b for b in floor(before, fid).get('builtins', [])}; bb = {b.get('id'): b for b in floor(after, fid).get('builtins', [])}
+    for i in set(ba) | set(bb):
+        if i in ba and ba[i] != bb.get(i): res['violations'].append('An existing built-in changed; corrections may not alter it.')
+        elif i not in ba and not R.buffer(2).contains(poly(bb[i]['poly'])): res['violations'].append('A new built-in is outside the circled area.')
     res['ok'] = not res['violations']
     return res

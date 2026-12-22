@@ -391,5 +391,70 @@
     }
    }
   ]
+ },
+ {
+  "id": "office-built-in-shelving",
+  "floor": "f1",
+  "reason": "Owner: built-in shelving on the office's back (south) wall, like the reference photo: two full-height open bookcases on the sides, base cabinets across the whole wall, and a grooved panel with a picture light in the middle. The floor plant that stood in that corner is removed (the shelves carry their own greenery).",
+  "region": [
+   [
+    545,
+    6
+   ],
+   [
+    678,
+    6
+   ],
+   [
+    678,
+    40
+   ],
+   [
+    545,
+    40
+   ]
+  ],
+  "ops": [
+   {
+    "op": "remove_item",
+    "floor": "f1",
+    "item_ids": [
+     "plant2"
+    ]
+   },
+   {
+    "op": "add_builtin",
+    "floor": "f1",
+    "item": {
+     "id": "office_builtin",
+     "kind": "bookcase_wall",
+     "poly": [
+      [
+       549.5,
+       14.5
+      ],
+      [
+       673.5,
+       14.5
+      ],
+      [
+       673.5,
+       32.5
+      ],
+      [
+       549.5,
+       32.5
+      ]
+     ],
+     "back": "s",
+     "height_in": 119,
+     "tower_in": 36,
+     "base_in": 34,
+     "shelf_depth_in": 14,
+     "material": "navy_paint",
+     "label": "Built-in shelves"
+    }
+   }
+  ]
  }
 ]

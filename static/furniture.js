@@ -98,6 +98,55 @@ function washer(g, w, d) { box(g, w, d, 38, 0, 0, 0, std('#f2f2f0', 0.35), 1.5);
 function fridge(g, w, d) { box(g, w, d, 84, 0, 0, 0, STEEL(), 0.8); box(g, 0.8, 1.5, 40, w * 0.1, -d / 2 - 0.5, 36, std('#9a9da0', 0.3, 0.8)); }
 function range(g, w, d) { box(g, w, d, 35, 0, 0, 0, STEEL(), 0.5); box(g, w, d, 1, 0, 0, 35, std('#101010', 0.2, 0.2), 0.3); }
 
+// Built-in wall of shelving like the owner's reference photo: open bookcases at both ends, painted base cabinets
+// across the whole wall, a vertical-groove panel with a brass picture light in the middle, a crown cap at the top.
+// Shelf styling (books, vases, a plant, framed art) is placed the same way every time from the piece's id.
+function bookcaseWall(g, w, d, it, color) {
+  const P = std(color, 0.55), dark = std(new THREE.Color(color).offsetHSL(0, 0, -0.06).getStyle(), 0.6), brass = std('#c9a35b', 0.3, 0.9);
+  const H = it.height_in || 108, T = it.tower_in || 36, B = it.base_in || 34, sd = it.shelf_depth_in || 14, back = d / 2;
+  let seed = [...it.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  // base cabinets with toe kick, door panels, pulls, painted top
+  box(g, w, d - 3, 4, 0, 1.5, 0, std('#1d2229', 0.8));
+  box(g, w, d, B - 5.25, 0, 0, 4, P, 0.3);
+  const sections = [[-w / 2, -w / 2 + T], [-w / 2 + T, w / 2 - T], [w / 2 - T, w / 2]];
+  for (const [a, b] of sections) {
+    const n = Math.max(1, Math.round((b - a) / 20)), dw = (b - a) / n;
+    for (let i = 0; i < n; i++) { const x = a + dw * (i + 0.5);
+      box(g, dw - 0.6, 0.6, B - 7, x, -d / 2 - 0.2, 5, P, 0.2);                     // door
+      box(g, dw - 5, 0.3, B - 12, x, -d / 2 - 0.45, 7.5, dark);                    // recessed center panel
+      // round knob on the recessed panel, never on the stile (the house's slim-shaker hardware rule)
+      const kx = x + (i % 2 ? -1 : 1) * (dw / 2 - 5); const kn = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 12), brass); kn.position.set(kx, -d / 2 - 1.1, B - 10); g.add(kn); }
+    if (b - a > 8) box(g, 0.4, 0.4, B - 5, b, -d / 2 - 0.3, 4, dark);              // section seam
+  }
+  box(g, w + 0.5, d + 0.5, 1.25, 0, 0, B - 1.25, P, 0.2);                           // top
+  // end bookcases
+  for (const [a, b] of [sections[0], sections[2]]) {
+    const cx = (a + b) / 2, y = back - sd / 2, h = H - B - 4;
+    box(g, b - a, 0.75, h, cx, back - 0.4, B, dark);                                // back panel
+    for (const x of [a + 0.5, b - 0.5]) box(g, 1, sd, h, x, y, B, P);               // sides
+    const n = Math.round(h / 15);
+    for (let k = 1; k < n; k++) {
+      const z = B + (h / n) * k; box(g, b - a - 1, sd, 1, cx, y, z, P);             // shelf
+      // styling: a run of books, a vase or a small plant on each shelf
+      const kind = rnd();
+      if (kind < 0.5) { let x = a + 3 + rnd() * 6; const nb = 4 + Math.floor(rnd() * 6);
+        for (let j = 0; j < nb && x < b - 4; j++) { const bw = 1 + rnd() * 1.2, bh = 8 + rnd() * 3.5;
+          box(g, bw, 8, bh, x + bw / 2, y + 1, z + 1, std(['#e6dfd2', '#b9a88f', '#6f6a63', '#cfc4b0', '#8a7b66'][Math.floor(rnd() * 5)], 0.85)); x += bw + 0.1; }
+        if (rnd() < 0.6) cyl(g, 2.2, 6 + rnd() * 4, b - 7, y, z + 1, std('#f1eee8', 0.3), 1.6, 20); }
+      else if (kind < 0.8) { cyl(g, 3, 7 + rnd() * 5, cx - 4, y, z + 1, std('#f1eee8', 0.3), 2.2, 24); for (let j = 0; j < 3; j++) box(g, 7, 6, 1.2, cx + 6, y, z + 1 + j * 1.3, std(['#e6dfd2', '#cfc4b0', '#a89880'][j], 0.8)); }
+      else { cyl(g, 3, 5, cx, y, z + 1, std('#e9e4da', 0.6), 3.5, 20); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(4.5, 1), std('#5d7a46', 0.8)); m.position.set(cx, y, z + 10); m.scale.z = 0.9; g.add(m); }
+    }
+  }
+  // center panel with vertical grooves, picture light and framed art
+  const cw = w - 2 * T, ch = H - B - 4;
+  box(g, cw, 0.75, ch, 0, back - 0.4, B, P);
+  for (let x = -cw / 2 + 5; x < cw / 2 - 1; x += 5) box(g, 0.3, 0.3, ch, x, back - 0.9, B, dark);
+  box(g, 16, 1, 1, 0, back - 4, B + ch * 0.62, brass); box(g, 1, 4, 1, 0, back - 2, B + ch * 0.62 + 0.5, brass);
+  for (const [z, fw, fh] of [[B + ch * 0.36, 17, 21], [B + 6, 15, 12]]) {
+    box(g, fw, 1, fh, 0, back - 1.4, z, std('#a2805a', 0.5)); box(g, fw - 3, 1, fh - 3, 0, back - 1.6, z + 1.5, std('#e9e1cf', 0.8)); box(g, fw - 6, 1, fh - 6, 0, back - 1.8, z + 3, std(['#8b8576', '#9c8a6c'][fw > 16 ? 0 : 1], 0.8)); }
+  box(g, w, sd + 1, 4, 0, back - (sd + 1) / 2, H - 4, P, 0.3);                         // crown cap
+}
+
 // facing: which side the back is on -> rotation of the local +y axis
 const ROT = { n: 0, w: Math.PI / 2, s: Math.PI, e: -Math.PI / 2 };
 
@@ -130,6 +179,7 @@ export function buildFurniture(it, color, M) {
     case 'washer': washer(g, w, d); break;
     case 'fridge': fridge(g, w, d); break;
     case 'range': range(g, w, d); break;
+    case 'bookcase_wall': bookcaseWall(g, w, d, it, color); break;
     default: return null;
   }
   // a product link's height stretches the piece to the real height (footprint already comes from the plan)
