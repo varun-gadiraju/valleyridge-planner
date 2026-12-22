@@ -493,5 +493,88 @@
     }
    }
   ]
+ },
+ {
+  "id": "office-desk-polanco-in-front-of-built-in",
+  "floor": "f1",
+  "reason": "Owner: the desk goes in front of the new built-in, centered on it, with the chair between desk and cabinets like the reference photo (about 40\" from the cabinet fronts to the desk). The desk is the Arhaus Polanco Executive Desk, 70\" x 30\" x 30\" (Arhaus's page loads its size after opening, so the size comes from a published model of the desk). The rug is centered under desk and chair. Replacing a desk as a set no longer removes its chair.",
+  "region": [
+   [
+    549,
+    14
+   ],
+   [
+    674,
+    14
+   ],
+   [
+    674,
+    189
+   ],
+   [
+    549,
+    189
+   ]
+  ],
+  "ops": [
+   {
+    "op": "add_item",
+    "floor": "f1",
+    "item": {
+     "id": "desk_chair",
+     "kind": "round_chair",
+     "material": "leather",
+     "center": [
+      611.5,
+      60
+     ],
+     "r": 10,
+     "group": "desk",
+     "label": null
+    },
+    "if_missing": true
+   },
+   {
+    "op": "replace_item",
+    "floor": "f1",
+    "item_id": "desk",
+    "whole_group": false,
+    "name": "Polanco Executive Desk",
+    "url": "https://www.arhaus.com/products/polanco-executive-desk",
+    "width_in": 70,
+    "depth_in": 30,
+    "height_in": 30,
+    "color": "#7d5f43",
+    "price": "$8,300"
+   },
+   {
+    "op": "move_item",
+    "floor": "f1",
+    "item_id": "desk",
+    "to": [
+     611.5,
+     88
+    ]
+   },
+   {
+    "op": "move_item",
+    "floor": "f1",
+    "item_id": "desk_chair",
+    "to": [
+     611.5,
+     60
+    ],
+    "_member": true
+   },
+   {
+    "op": "move_item",
+    "floor": "f1",
+    "item_id": "rug_off",
+    "to": [
+     611.5,
+     84
+    ]
+   }
+  ]
  }
 ]

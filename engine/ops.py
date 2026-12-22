@@ -112,11 +112,12 @@ def apply_op(model, op):
             return model
         if op.get('whole_group') and it.get('group'):
             # replace the whole set (e.g. both sectional pieces) with one product, centered where the set was
-            members = [i for i in fl['items'] if i.get('group') == it['group']]
+            # only pieces of the same kind make up the set (both sectional halves); a desk's chair stays
+            members = [i for i in fl['items'] if i.get('group') == it['group'] and i.get('kind') == it.get('kind')]
             from .placement import item_geom
             b = unary_union([item_geom(i) for i in members]).bounds
-            fl['items'] = [i for i in fl['items'] if i.get('group') != it['group'] or i is it]
-            it.pop('group', None)
+            fl['items'] = [i for i in fl['items'] if i is it or i not in members]
+            if not any(i.get('group') == it['group'] and i is not it for i in fl['items']): it.pop('group', None)
             if 'poly' in it: it['poly'] = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]
         W, Dp = float(op['width_in']), float(op['depth_in'])
         if not (6 <= W <= 240 and 6 <= Dp <= 240): raise ValueError('product size looks wrong (expect 6 to 240 inches)')
@@ -160,7 +161,9 @@ def apply_op(model, op):
         fl.setdefault('builtins', []).append({'id': it['id'], 'name': it.get('label') or it['kind'].replace('_', ' '), 'poly': it['poly']})
     elif kind == 'add_item':
         it = dict(op['item']); it['layer'] = 'furniture'; it.setdefault('source', 'owner')
-        if any(i['id'] == it['id'] for i in fl.get('items', [])): raise ValueError(f"item {it['id']} already exists")
+        if any(i['id'] == it['id'] for i in fl.get('items', [])):
+            if op.get('if_missing'): return model   # put it back only if it's gone
+            raise ValueError(f"item {it['id']} already exists")
         fl.setdefault('items', []).append(it)
     elif kind == 'set_fixture':
         it = next((i for i in fl.get('items', []) if i['id'] == op['item_id']), None)

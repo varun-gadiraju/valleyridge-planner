@@ -268,7 +268,12 @@ function addFinishesAndItems(plan, pres) {
     if (it.kind === 'pool_table') { group.add(extrude(ring, [], 0, 31, new THREE.MeshStandardMaterial({ color: (M.walnut || {}).color || '#5a3d2b', roughness: 0.6 })));
       const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), a = Math.min(...xs) + 6, b = Math.max(...xs) - 6, c = Math.min(...ys) + 6, d = Math.max(...ys) - 6;
       group.add(flat([[a, c], [b, c], [b, d], [a, d]], 31.1, new THREE.MeshStandardMaterial({ color: (M.felt || {}).color || '#2f5d4a', roughness: 0.95 }))); continue; }
-    { const fm = buildFurniture(it.back || it.head || !NEEDS_FACING.has(it.kind) ? it : { ...it, back: facingFromWalls(it, plan) }, color, M); if (fm) { group.add(fm); continue; } }
+    let piece = it.back || it.head || !NEEDS_FACING.has(it.kind) ? it : { ...it, back: facingFromWalls(it, plan) };
+    if (it.kind === 'round_chair' && !it.back && it.group && it.center) { // a desk chair faces its desk: its back points away
+      const dk = (plan.items || []).find((o) => o.group === it.group && o.kind === 'desk' && o.poly);
+      if (dk) { const xs = dk.poly.map((p) => p[0]), ys = dk.poly.map((p) => p[1]), dx = (Math.min(...xs) + Math.max(...xs)) / 2 - it.center[0], dy = (Math.min(...ys) + Math.max(...ys)) / 2 - it.center[1];
+        piece = { ...it, back: Math.abs(dy) >= Math.abs(dx) ? (dy > 0 ? 's' : 'n') : (dx > 0 ? 'w' : 'e') }; } }
+    { const fm = buildFurniture(piece, color, M); if (fm) { group.add(fm); continue; } }
     if (it.kind === 'bed') { group.add(extrude(ring, [], 0, 24, mat)); continue; }
     if (it.kind === 'shower') { group.add(flat(ring, 0.6, finishMaterial(F[it.finish] || F.penny))); continue; }
     if (it.kind === 'plant') { group.add(extrude(ring, [], 0, 40, new THREE.MeshStandardMaterial({ color: '#5d7f4a', roughness: 0.9 }))); continue; }
